@@ -1,4 +1,4 @@
-import { Program } from '@/services/api'
+import { Program, Transaction } from '@/services/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   ChartContainer,
@@ -158,5 +158,20 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
         </ChartContainer>
       </CardContent>
     </Card>
+  )
+}
+
+export default function DashboardCharts({
+  programs,
+  transactions: _transactions,
+}: {
+  programs: Program[]
+  transactions: Transaction[]
+}) {
+  return (
+    <div className="space-y-6">
+      <HistoryChart />
+      <CostComparisonChart programs={programs} />
+    </div>
   )
 }

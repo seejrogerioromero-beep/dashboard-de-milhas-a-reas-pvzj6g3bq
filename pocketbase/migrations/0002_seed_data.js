@@ -1,8 +1,8 @@
 migrate(
   (app) => {
     const users = app.findCollectionByNameOrId('_pb_users_auth_')
-    let user
 
+    let user
     try {
       user = app.findAuthRecordByEmail('_pb_users_auth_', 'seej.rogerio.romero@gmail.com')
     } catch (_) {
@@ -14,100 +14,194 @@ migrate(
       app.save(user)
     }
 
-    const progs = app.findCollectionByNameOrId('programs')
+    const programsCol = app.findCollectionByNameOrId('programs')
+
     const seedPrograms = [
       {
         name: 'Smiles',
         slug: 'smiles',
         balance: 150000,
-        cost: 15.5,
-        alert: 'Clube vence em 5 dias',
+        avg_cost: 15.5,
+        total_inventory_value: 2325.0,
+        alert_message: 'Clube vence em 10 dias',
       },
-      { name: 'Latam Pass', slug: 'latam-pass', balance: 85000, cost: 22.0, alert: '' },
-      { name: 'TudoAzul', slug: 'tudoazul', balance: 12000, cost: 18.0, alert: '' },
+      {
+        name: 'Latam Pass',
+        slug: 'latam-pass',
+        balance: 85000,
+        avg_cost: 22.0,
+        total_inventory_value: 1870.0,
+        alert_message: '',
+      },
+      {
+        name: 'TudoAzul',
+        slug: 'tudoazul',
+        balance: 40000,
+        avg_cost: 18.0,
+        total_inventory_value: 720.0,
+        alert_message: '',
+      },
       {
         name: 'Azul Fidelidade',
         slug: 'azul-fidelidade',
-        balance: 40000,
-        cost: 17.5,
-        alert: '10.000 mi expiram no próximo mês',
+        balance: 10000,
+        avg_cost: 20.0,
+        total_inventory_value: 200.0,
+        alert_message: '',
       },
-      { name: 'Avios', slug: 'avios', balance: 25000, cost: 45.0, alert: '' },
-      { name: 'AAdvantage', slug: 'aadvantage', balance: 100000, cost: 55.0, alert: '' },
+      {
+        name: 'Avios',
+        slug: 'avios',
+        balance: 25000,
+        avg_cost: 60.0,
+        total_inventory_value: 1500.0,
+        alert_message: '',
+      },
+      {
+        name: 'AAdvantage',
+        slug: 'aadvantage',
+        balance: 120000,
+        avg_cost: 45.0,
+        total_inventory_value: 5400.0,
+        alert_message: 'Milhas expiram em 30 dias',
+      },
     ]
 
-    const createdPrograms = {}
+    const programMap = {}
+
     for (const p of seedPrograms) {
       try {
         const existing = app.findFirstRecordByData('programs', 'slug', p.slug)
-        if (existing.getString('user_id') === user.id) {
-          createdPrograms[p.slug] = existing
-        }
+        programMap[p.slug] = existing
       } catch (_) {
-        const rec = new Record(progs)
-        rec.set('user_id', user.id)
-        rec.set('name', p.name)
-        rec.set('slug', p.slug)
-        rec.set('balance', p.balance)
-        rec.set('avg_cost', p.cost)
-        rec.set('total_inventory_value', (p.balance / 1000) * p.cost)
-        rec.set('alert_message', p.alert)
-        app.save(rec)
-        createdPrograms[p.slug] = rec
+        const record = new Record(programsCol)
+        record.set('name', p.name)
+        record.set('slug', p.slug)
+        record.set('balance', p.balance)
+        record.set('avg_cost', p.avg_cost)
+        record.set('total_inventory_value', p.total_inventory_value)
+        record.set('alert_message', p.alert_message)
+        record.set('user_id', user.id)
+        app.save(record)
+        programMap[p.slug] = record
       }
     }
 
-    const txs = app.findCollectionByNameOrId('transactions')
-    const txData = [
-      { slug: 'smiles', type: 'saldo_inicial', qty: 50000, cost: 15.0, credit: true, daysAgo: 150 },
-      { slug: 'latam-pass', type: 'voo', qty: 5000, cost: 0, credit: true, daysAgo: 120 },
-      { slug: 'smiles', type: 'clube', qty: 10000, cost: 16.0, credit: true, daysAgo: 90 },
-      { slug: 'aadvantage', type: 'cartao', qty: 100000, cost: 55.0, credit: true, daysAgo: 80 },
-      { slug: 'smiles', type: 'resgate', qty: 20000, cost: 0, credit: false, daysAgo: 60 },
+    const transactionsCol = app.findCollectionByNameOrId('transactions')
+
+    const now = new Date()
+
+    const formatOffsetDate = (days) => {
+      const d = new Date(now)
+      d.setDate(d.getDate() + days)
+      return d.toISOString().replace('T', ' ').substring(0, 19) + 'Z'
+    }
+
+    const seedTransactions = [
       {
-        slug: 'azul-fidelidade',
-        type: 'cartao',
-        qty: 40000,
-        cost: 17.5,
-        credit: true,
-        daysAgo: 45,
+        slug: 'smiles',
+        date: formatOffsetDate(-10),
+        type: 'saldo_inicial',
+        quantity: 100000,
+        is_credit: true,
+        balance_after: 100000,
+        unit_cost: 15.0,
       },
-      { slug: 'avios', type: 'nomad', qty: 25000, cost: 45.0, credit: true, daysAgo: 30 },
-      { slug: 'smiles', type: 'clube', qty: 10000, cost: 16.0, credit: true, daysAgo: 20 },
-      { slug: 'tudoazul', type: 'cartao', qty: 12000, cost: 18.0, credit: true, daysAgo: 10 },
-      { slug: 'smiles', type: 'voo', qty: 100000, cost: 15.5, credit: true, daysAgo: 5 },
+      {
+        slug: 'smiles',
+        date: formatOffsetDate(-5),
+        type: 'clube',
+        quantity: 50000,
+        is_credit: true,
+        balance_after: 150000,
+        unit_cost: 16.5,
+      },
+      {
+        slug: 'latam-pass',
+        date: formatOffsetDate(-30),
+        type: 'cartao',
+        quantity: 85000,
+        is_credit: true,
+        balance_after: 85000,
+        unit_cost: 22.0,
+      },
+      {
+        slug: 'tudoazul',
+        date: formatOffsetDate(-60),
+        type: 'voo',
+        quantity: 40000,
+        is_credit: true,
+        balance_after: 40000,
+        unit_cost: 18.0,
+      },
+      {
+        slug: 'avios',
+        date: formatOffsetDate(-15),
+        type: 'nomad',
+        quantity: 25000,
+        is_credit: true,
+        balance_after: 25000,
+        unit_cost: 60.0,
+      },
+      {
+        slug: 'aadvantage',
+        date: formatOffsetDate(-2),
+        type: 'cartao',
+        quantity: 120000,
+        is_credit: true,
+        balance_after: 120000,
+        unit_cost: 45.0,
+      },
+      {
+        slug: 'smiles',
+        date: formatOffsetDate(-1),
+        type: 'resgate',
+        quantity: 20000,
+        is_credit: false,
+        balance_after: 130000,
+        unit_cost: 15.5,
+      },
+      {
+        slug: 'smiles',
+        date: formatOffsetDate(0),
+        type: 'reembolso',
+        quantity: 20000,
+        is_credit: true,
+        balance_after: 150000,
+        unit_cost: 15.5,
+      },
     ]
 
-    for (const t of txData) {
-      const prog = createdPrograms[t.slug]
-      if (!prog) continue
-
-      const d = new Date()
-      d.setDate(d.getDate() - t.daysAgo)
-      const dateStr = d.toISOString().replace('T', ' ').replace('Z', 'Z')
-
-      const result = app
-        .db()
-        .newQuery(`SELECT id FROM transactions WHERE program_id = {:pid} AND quantity = {:qty}`)
-        .bind({ pid: prog.id, qty: t.qty })
-        .execute()
-
-      if (!result || result.length === 0) {
-        const rec = new Record(txs)
-        rec.set('user_id', user.id)
-        rec.set('program_id', prog.id)
-        rec.set('date', dateStr)
-        rec.set('type', t.type)
-        rec.set('quantity', t.qty)
-        rec.set('is_credit', t.credit)
-        rec.set('balance_after', t.qty)
-        rec.set('unit_cost', t.cost)
-        app.save(rec)
+    for (const t of seedTransactions) {
+      const prog = programMap[t.slug]
+      if (prog) {
+        try {
+          app.findFirstRecordByData('transactions', 'date', t.date)
+        } catch (_) {
+          const rec = new Record(transactionsCol)
+          rec.set('user_id', user.id)
+          rec.set('program_id', prog.id)
+          rec.set('date', t.date)
+          rec.set('type', t.type)
+          rec.set('quantity', t.quantity)
+          rec.set('is_credit', t.is_credit)
+          rec.set('balance_after', t.balance_after)
+          rec.set('unit_cost', t.unit_cost)
+          app.save(rec)
+        }
       }
     }
   },
   (app) => {
-    app.db().newQuery('DELETE FROM transactions').execute()
-    app.db().newQuery('DELETE FROM programs').execute()
+    try {
+      const records = app.findRecordsByFilter(
+        'programs',
+        "slug = 'smiles' || slug = 'latam-pass'",
+        '',
+        100,
+        0,
+      )
+      for (const r of records) app.delete(r)
+    } catch (_) {}
   },
 )
