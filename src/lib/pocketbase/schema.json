@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-17T21:12:52.997Z",
+  "generatedAt": "2026-07-17T21:22:18.231Z",
   "collections": [
     {
       "name": "users",
@@ -111,6 +111,13 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["banco", "aéreo", "cartão de crédito"]
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_programs_slug ON programs (slug, user_id)"]
@@ -145,21 +152,6 @@
           "type": "date",
           "required": true,
           "system": false
-        },
-        {
-          "name": "type",
-          "type": "select",
-          "required": true,
-          "system": false,
-          "selectValues": [
-            "saldo_inicial",
-            "voo",
-            "clube",
-            "cartao",
-            "resgate",
-            "reembolso",
-            "nomad"
-          ]
         },
         {
           "name": "quantity",
@@ -198,6 +190,28 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "saldo_inicial",
+            "voo",
+            "clube",
+            "cartao",
+            "resgate",
+            "reembolso",
+            "nomad",
+            "outro"
+          ]
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE INDEX idx_transactions_date ON transactions (date)"]

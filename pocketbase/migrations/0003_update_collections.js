@@ -6,8 +6,7 @@ migrate(
     } catch (_) {}
 
     var txCol = app.findCollectionByNameOrId('transactions')
-    var oldTypeField = txCol.fields.getByName('type')
-    if (oldTypeField) txCol.fields.remove(oldTypeField)
+    if (txCol.fields.getByName('type')) txCol.fields.removeByName('type')
     txCol.fields.add(
       new SelectField({
         name: 'type',
@@ -55,15 +54,12 @@ migrate(
   },
   (app) => {
     var progCol = app.findCollectionByNameOrId('programs')
-    var pt = progCol.fields.getByName('type')
-    if (pt) progCol.fields.remove(pt)
+    if (progCol.fields.getByName('type')) progCol.fields.removeByName('type')
     app.save(progCol)
 
     var txCol = app.findCollectionByNameOrId('transactions')
-    var nf = txCol.fields.getByName('notes')
-    if (nf) txCol.fields.remove(nf)
-    var ct = txCol.fields.getByName('type')
-    if (ct) txCol.fields.remove(ct)
+    if (txCol.fields.getByName('notes')) txCol.fields.removeByName('notes')
+    if (txCol.fields.getByName('type')) txCol.fields.removeByName('type')
     txCol.fields.add(
       new SelectField({
         name: 'type',
