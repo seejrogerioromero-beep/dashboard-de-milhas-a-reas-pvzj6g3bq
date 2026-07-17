@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 
 interface DashboardTableProps {
-  transactions: Transaction[]
+  transactions?: Transaction[] | null
 }
 
 const typeMap: Record<string, string> = {
@@ -26,6 +26,7 @@ const typeMap: Record<string, string> = {
 }
 
 export default function DashboardTable({ transactions }: DashboardTableProps) {
+  const safeTransactions = transactions ?? []
   return (
     <Card className="shadow-subtle flex flex-col h-full">
       <CardHeader>
@@ -43,14 +44,14 @@ export default function DashboardTable({ transactions }: DashboardTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.length === 0 ? (
+            {safeTransactions.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
                   Nenhuma movimentação registrada.
                 </TableCell>
               </TableRow>
             ) : (
-              transactions.map((t) => (
+              safeTransactions.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell className="whitespace-nowrap pl-6 text-muted-foreground">
                     {new Date(t.date).toLocaleDateString('pt-BR')}

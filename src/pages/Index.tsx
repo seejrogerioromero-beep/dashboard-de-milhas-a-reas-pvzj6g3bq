@@ -23,8 +23,8 @@ export default function Index() {
   const loadData = async () => {
     try {
       const [p, t] = await Promise.all([getPrograms(), getTransactions()])
-      setPrograms(p)
-      setTransactions(t.items)
+      setPrograms(p ?? [])
+      setTransactions(Array.isArray(t) ? t : [])
     } catch (e) {
       console.error('Failed to load dashboard data', e)
     } finally {

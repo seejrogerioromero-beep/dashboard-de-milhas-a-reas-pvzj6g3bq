@@ -5,13 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 
 interface DashboardCardsProps {
-  programs: Program[]
+  programs?: Program[] | null
 }
 
 export default function DashboardCards({ programs }: DashboardCardsProps) {
+  const safePrograms = programs ?? []
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-6">
-      {programs.map((p) => (
+      {safePrograms.map((p) => (
         <Card
           key={p.id}
           className="group hover:shadow-elevation transition-shadow duration-300 bg-surface border-border overflow-hidden relative"
@@ -61,7 +62,7 @@ export default function DashboardCards({ programs }: DashboardCardsProps) {
         </Card>
       ))}
 
-      {programs.length === 0 && (
+      {safePrograms.length === 0 && (
         <div className="col-span-full py-12 text-center border-2 border-dashed rounded-xl text-muted-foreground">
           Nenhum programa cadastrado. Adicione um para começar!
         </div>
