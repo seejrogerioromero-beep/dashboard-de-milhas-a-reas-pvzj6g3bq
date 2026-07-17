@@ -1,0 +1,116 @@
+onRecordAfterCreateSuccess(function (e) {
+  var pid = e.record.getString('program_id')
+  if (!pid) {
+    e.next()
+    return
+  }
+  try {
+    var txs = $app.findRecordsByFilter('transactions', "program_id = '" + pid + "'", 'date', 500, 0)
+    var balance = 0,
+      creditQty = 0,
+      creditCost = 0
+    for (var i = 0; i < txs.length; i++) {
+      var qty = txs[i].getInt('quantity')
+      var isCredit = txs[i].getBool('is_credit')
+      var uc = txs[i].getFloat('unit_cost') || 0
+      if (isCredit) {
+        balance += qty
+        creditQty += qty
+        creditCost += qty * uc
+      } else {
+        balance -= qty
+      }
+    }
+    var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+    var inv = (balance / 1000) * avg
+    var prog = $app.findRecordById('programs', pid)
+    prog.set('balance', balance)
+    prog.set('avg_cost', avg)
+    prog.set('total_inventory_value', inv)
+    $app.save(prog)
+  } catch (err) {
+    $app.logger().error('recalc create failed', 'pid', pid, 'err', err.message)
+  }
+  e.next()
+}, 'transactions')
+
+onRecordAfterUpdateSuccess(function (e) {
+  var newPid = e.record.getString('program_id')
+  var oldPid = e.record.original().getString('program_id')
+  var pids = []
+  if (newPid) pids.push(newPid)
+  if (oldPid && oldPid !== newPid) pids.push(oldPid)
+  for (var p = 0; p < pids.length; p++) {
+    var pid = pids[p]
+    try {
+      var txs = $app.findRecordsByFilter(
+        'transactions',
+        "program_id = '" + pid + "'",
+        'date',
+        500,
+        0,
+      )
+      var balance = 0,
+        creditQty = 0,
+        creditCost = 0
+      for (var i = 0; i < txs.length; i++) {
+        var qty = txs[i].getInt('quantity')
+        var isCredit = txs[i].getBool('is_credit')
+        var uc = txs[i].getFloat('unit_cost') || 0
+        if (isCredit) {
+          balance += qty
+          creditQty += qty
+          creditCost += qty * uc
+        } else {
+          balance -= qty
+        }
+      }
+      var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+      var inv = (balance / 1000) * avg
+      var prog = $app.findRecordById('programs', pid)
+      prog.set('balance', balance)
+      prog.set('avg_cost', avg)
+      prog.set('total_inventory_value', inv)
+      $app.save(prog)
+    } catch (err) {
+      $app.logger().error('recalc update failed', 'pid', pid, 'err', err.message)
+    }
+  }
+  e.next()
+}, 'transactions')
+
+onRecordAfterDeleteSuccess(function (e) {
+  var pid = e.record.getString('program_id')
+  if (!pid) {
+    e.next()
+    return
+  }
+  try {
+    var txs = $app.findRecordsByFilter('transactions', "program_id = '" + pid + "'", 'date', 500, 0)
+    var balance = 0,
+      creditQty = 0,
+      creditCost = 0
+    for (var i = 0; i < txs.length; i++) {
+      var qty = txs[i].getInt('quantity')
+      var isCredit = txs[i].getBool('is_credit')
+      var uc = txs[i].getFloat('unit_cost') || 0
+      if (isCredit) {
+        balance += qty
+        creditQty += qty
+        creditCost += qty * uc
+      } else {
+        balance -= qty
+      }
+    }
+    var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+    var inv = (balance / 1000) * avg
+    var prog = $app.findRecordById('programs', pid)
+    prog.set('balance', balance)
+    prog.set('avg_cost', avg)
+    prog.set('total_inventory_value', inv)
+    $app.save(prog)
+  } catch (err) {
+    $app.logger().error('recalc delete failed', 'pid', pid, 'err', err.message)
+  }
+  e.next()
+}, 'transactions')
