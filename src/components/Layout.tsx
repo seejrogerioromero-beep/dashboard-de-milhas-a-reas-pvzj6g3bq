@@ -48,14 +48,14 @@ export default function Layout() {
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isCurrent('/transactions')}>
-                    <Link to="/">
+                    <Link to="/transactions">
                       <List className="mr-2" /> Movimentações
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isCurrent('/settings')}>
-                    <Link to="/">
+                    <Link to="/settings">
                       <Settings className="mr-2" /> Configurações
                     </Link>
                   </SidebarMenuButton>

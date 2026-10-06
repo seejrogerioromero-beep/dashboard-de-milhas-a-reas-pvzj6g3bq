@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-17T21:22:18.231Z",
+  "generatedAt": "2026-10-06T23:56:09.071Z",
   "collections": [
     {
       "name": "users",
@@ -118,6 +118,78 @@
           "required": false,
           "system": false,
           "selectValues": ["banco", "aéreo", "cartão de crédito"]
+        },
+        {
+          "name": "loyalty_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "encrypted_password",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "holder_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "identity_doc",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "passport_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "passport_expiry",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visa_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visa_type",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visa_issue_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visa_expiry_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "visa_country",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "miles_expiry_date",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_programs_slug ON programs (slug, user_id)"]

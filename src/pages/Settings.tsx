@@ -1,0 +1,202 @@
+import { useState } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useAuth } from '@/hooks/use-auth'
+import { toast } from '@/hooks/use-toast'
+import pb from '@/lib/pocketbase/client'
+import { User, Shield, KeyRound, CheckCircle2, Lock } from 'lucide-react'
+
+export default function Settings() {
+  const { user } = useAuth()
+  const [name, setName] = useState(user?.name || '')
+  const [oldPassword, setOldPassword] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirm, setPasswordConfirm] = useState('')
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [savingPassword, setSavingPassword] = useState(false)
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user?.id) return
+    setSavingProfile(true)
+    try {
+      await pb.collection('users').update(user.id, { name })
+      toast({ title: 'Perfil atualizado com sucesso!' })
+    } catch (err: unknown) {
+      toast({
+        title: 'Erro ao atualizar perfil',
+        description: err instanceof Error ? err.message : 'Falha na requisição',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingProfile(false)
+    }
+  }
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user?.id) return
+    if (password !== passwordConfirm) {
+      toast({ title: 'A nova senha e a confirmação não coincidem', variant: 'destructive' })
+      return
+    }
+    if (password.length < 8) {
+      toast({ title: 'A senha deve conter ao menos 8 caracteres', variant: 'destructive' })
+      return
+    }
+
+    setSavingPassword(true)
+    try {
+      await pb.collection('users').update(user.id, {
+        oldPassword,
+        password,
+        passwordConfirm,
+      })
+      toast({ title: 'Senha alterada com sucesso!' })
+      setOldPassword('')
+      setPassword('')
+      setPasswordConfirm('')
+    } catch (err: unknown) {
+      toast({
+        title: 'Erro ao alterar senha',
+        description:
+          err instanceof Error ? err.message : 'Verifique a senha atual e tente novamente',
+        variant: 'destructive',
+      })
+    } finally {
+      setSavingPassword(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-4xl animate-fade-in pb-12">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">Configurações</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Gerenciamento da sua conta, credenciais e preferências do sistema.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* DADOS DO USUÁRIO */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" /> Meus Dados
+            </CardTitle>
+            <CardDescription>
+              Atualize as informações de identificação do titular da conta.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUpdateProfile} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="user-email">E-mail</Label>
+                <Input id="user-email" value={user?.email || ''} disabled className="bg-muted" />
+                <p className="text-xs text-muted-foreground">
+                  O e-mail principal é utilizado para login.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="user-name">Nome Completo</Label>
+                <Input
+                  id="user-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Seu nome completo"
+                />
+              </div>
+
+              <Button type="submit" disabled={savingProfile}>
+                {savingProfile ? 'Salvando...' : 'Salvar Informações'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* SEGURANÇA E SENHA */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-primary" /> Segurança & Senha
+            </CardTitle>
+            <CardDescription>Altere a sua senha de acesso ao Dashboard de Milhas.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUpdatePassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="old-pass">Senha Atual</Label>
+                <Input
+                  id="old-pass"
+                  type="password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="new-pass">Nova Senha</Label>
+                <Input
+                  id="new-pass"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo de 8 caracteres"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirm-pass">Confirmar Nova Senha</Label>
+                <Input
+                  id="confirm-pass"
+                  type="password"
+                  value={passwordConfirm}
+                  onChange={(e) => setPasswordConfirm(e.target.value)}
+                  placeholder="Repita a nova senha"
+                />
+              </div>
+
+              <Button type="submit" disabled={savingPassword} variant="secondary">
+                {savingPassword ? 'Alterando...' : 'Atualizar Senha'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* SEGURANÇA DAS CREDENCIAIS DOS PROGRAMAS */}
+      <Card className="bg-slate-50 dark:bg-slate-900 border-border">
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Shield className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            Criptografia de Credenciais nos Programas
+          </CardTitle>
+          <CardDescription>
+            Como suas senhas e acessos aos programas de fidelidade são protegidos.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
+          <div className="flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+            <span>
+              <strong>Padrão AES-GCM (256 bits):</strong> Todas as senhas cadastradas nos programas
+              (TAP, ALL, British, Qatar, Esfera, Iberia, etc.) são cifradas antes do envio.
+            </span>
+          </div>
+          <div className="flex items-start gap-2">
+            <Lock className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+            <span>
+              <strong>Privacidade de Tela:</strong> Os dados de login, passaporte e visto ficam
+              recolhidos por padrão e as senhas só são reveladas mediante clique no ícone de
+              exibição.
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

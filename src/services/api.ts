@@ -12,6 +12,22 @@ export interface Program {
   user_id: string
   created: string
   updated: string
+  // Novos campos: Credenciais e Login
+  loyalty_number?: string
+  encrypted_password?: string
+  // Detalhes Pessoais do Titular
+  holder_name?: string
+  identity_doc?: string
+  passport_number?: string
+  passport_expiry?: string
+  // Visto Americano
+  visa_number?: string
+  visa_type?: string
+  visa_issue_date?: string
+  visa_expiry_date?: string
+  visa_country?: string
+  // Validade de Milhas para alertas dinâmicos
+  miles_expiry_date?: string
 }
 
 export interface Transaction {
@@ -54,43 +70,90 @@ function slugify(name: string): string {
 }
 
 export const getPrograms = async (): Promise<Program[]> => {
-  return pb.collection('programs').getFullList({ sort: '-balance' })
+  return pb.collection('programs').getFullList<Program>({ sort: '-balance' })
 }
 
 export const getTransactions = async (): Promise<Transaction[]> => {
-  return pb.collection('transactions').getFullList({
+  return pb.collection('transactions').getFullList<Transaction>({
     sort: '-date',
     expand: 'program_id',
-    limit: 10,
+    limit: 500,
   })
 }
 
-export const createProgram = async (data: {
+export interface ProgramInputData {
   name: string
   type: string
   balance?: number
   avg_cost?: number
-}) => {
+  alert_message?: string
+  loyalty_number?: string
+  encrypted_password?: string
+  holder_name?: string
+  identity_doc?: string
+  passport_number?: string
+  passport_expiry?: string
+  visa_number?: string
+  visa_type?: string
+  visa_issue_date?: string
+  visa_expiry_date?: string
+  visa_country?: string
+  miles_expiry_date?: string
+}
+
+export const createProgram = async (data: ProgramInputData) => {
   const balance = data.balance || 0
   const avgCost = data.avg_cost || 0
-  return pb.collection('programs').create({
+  const payload: Record<string, unknown> = {
     name: data.name,
     slug: slugify(data.name),
     type: data.type,
     balance,
     avg_cost: avgCost,
     total_inventory_value: (balance / 1000) * avgCost,
-    alert_message: '',
+    alert_message: data.alert_message || '',
     user_id: pb.authStore.record?.id,
-  })
+  }
+
+  if (data.loyalty_number !== undefined) payload.loyalty_number = data.loyalty_number
+  if (data.encrypted_password !== undefined) payload.encrypted_password = data.encrypted_password
+  if (data.holder_name !== undefined) payload.holder_name = data.holder_name
+  if (data.identity_doc !== undefined) payload.identity_doc = data.identity_doc
+  if (data.passport_number !== undefined) payload.passport_number = data.passport_number
+  if (data.passport_expiry) payload.passport_expiry = data.passport_expiry
+  if (data.visa_number !== undefined) payload.visa_number = data.visa_number
+  if (data.visa_type !== undefined) payload.visa_type = data.visa_type
+  if (data.visa_issue_date) payload.visa_issue_date = data.visa_issue_date
+  if (data.visa_expiry_date) payload.visa_expiry_date = data.visa_expiry_date
+  if (data.visa_country !== undefined) payload.visa_country = data.visa_country
+  if (data.miles_expiry_date) payload.miles_expiry_date = data.miles_expiry_date
+
+  return pb.collection('programs').create(payload)
 }
 
-export const updateProgram = async (
-  id: string,
-  data: Partial<{ name: string; type: string; alert_message: string }>,
-) => {
-  const updateData: Record<string, unknown> = { ...data }
-  if (data.name) updateData.slug = slugify(data.name)
+export const updateProgram = async (id: string, data: Partial<ProgramInputData>) => {
+  const updateData: Record<string, unknown> = {}
+  if (data.name) {
+    updateData.name = data.name
+    updateData.slug = slugify(data.name)
+  }
+  if (data.type !== undefined) updateData.type = data.type
+  if (data.alert_message !== undefined) updateData.alert_message = data.alert_message
+  if (data.loyalty_number !== undefined) updateData.loyalty_number = data.loyalty_number
+  if (data.encrypted_password !== undefined) updateData.encrypted_password = data.encrypted_password
+  if (data.holder_name !== undefined) updateData.holder_name = data.holder_name
+  if (data.identity_doc !== undefined) updateData.identity_doc = data.identity_doc
+  if (data.passport_number !== undefined) updateData.passport_number = data.passport_number
+  if (data.passport_expiry !== undefined) updateData.passport_expiry = data.passport_expiry || null
+  if (data.visa_number !== undefined) updateData.visa_number = data.visa_number
+  if (data.visa_type !== undefined) updateData.visa_type = data.visa_type
+  if (data.visa_issue_date !== undefined) updateData.visa_issue_date = data.visa_issue_date || null
+  if (data.visa_expiry_date !== undefined)
+    updateData.visa_expiry_date = data.visa_expiry_date || null
+  if (data.visa_country !== undefined) updateData.visa_country = data.visa_country
+  if (data.miles_expiry_date !== undefined)
+    updateData.miles_expiry_date = data.miles_expiry_date || null
+
   return pb.collection('programs').update(id, updateData)
 }
 

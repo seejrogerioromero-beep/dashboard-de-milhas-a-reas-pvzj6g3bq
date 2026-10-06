@@ -181,6 +181,7 @@ export default function Index() {
         <DashboardCharts programs={programs} transactions={transactions} />
         <DashboardTable
           transactions={transactions}
+          programs={programs}
           onEdit={handleEditTx}
           onDelete={handleDeleteTx}
         />

@@ -73,7 +73,7 @@ export function TransactionFormDialog({
           ? transaction.date.split(' ')[0].split('T')[0]
           : new Date().toISOString().split('T')[0],
         program_id: transaction?.program_id || programs[0]?.id || '',
-        type: transaction?.type || '',
+        type: transaction?.type || 'clube',
         quantity: transaction ? String(transaction.quantity) : '',
         is_credit: transaction?.is_credit ?? true,
         unit_cost: transaction ? String(transaction.unit_cost) : '',
@@ -85,10 +85,19 @@ export function TransactionFormDialog({
   const set = (key: string, val: string | boolean) => setForm((prev) => ({ ...prev, [key]: val }))
 
   const handleSubmit = async () => {
-    if (!form.program_id || !form.type || !form.quantity) {
-      toast({ title: 'Preencha os campos obrigatórios', variant: 'destructive' })
+    if (!form.program_id) {
+      toast({ title: 'Selecione um programa', variant: 'destructive' })
       return
     }
+    if (!form.type) {
+      toast({ title: 'Selecione o tipo de movimentação', variant: 'destructive' })
+      return
+    }
+    if (!form.quantity || Number(form.quantity) <= 0) {
+      toast({ title: 'Informe uma quantidade válida maior que zero', variant: 'destructive' })
+      return
+    }
+
     setSaving(true)
     try {
       const prog = programs.find((p) => p.id === form.program_id)
@@ -100,31 +109,31 @@ export function TransactionFormDialog({
           : -transaction.quantity
         : 0
       const newEffect = form.is_credit ? qty : -qty
-      const balanceAfter = currentBalance - oldEffect + newEffect
+      const balanceAfter = Math.max(0, currentBalance - oldEffect + newEffect)
 
       const payload = {
         program_id: form.program_id,
-        date: form.date,
+        date: form.date ? new Date(form.date).toISOString() : new Date().toISOString(),
         type: form.type,
         quantity: qty,
         is_credit: form.is_credit,
         unit_cost: Number(form.unit_cost) || 0,
-        notes: form.notes,
+        notes: form.notes.trim(),
         balance_after: balanceAfter,
       }
 
       if (transaction) {
         await updateTransaction(transaction.id, payload)
-        toast({ title: 'Movimentação atualizada!' })
+        toast({ title: 'Movimentação atualizada com sucesso!' })
       } else {
         await createTransaction(payload)
-        toast({ title: 'Movimentação registrada!' })
+        toast({ title: 'Movimentação registrada com sucesso!' })
       }
       onSaved()
       onOpenChange(false)
     } catch (err) {
       toast({
-        title: 'Erro',
+        title: 'Erro ao salvar movimentação',
         description: getErrorMessage(err),
         variant: 'destructive',
       })
@@ -144,7 +153,7 @@ export function TransactionFormDialog({
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="tx-date">Data</Label>
+              <Label htmlFor="tx-date">Data *</Label>
               <Input
                 id="tx-date"
                 type="date"
@@ -153,10 +162,10 @@ export function TransactionFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tx-program">Programa</Label>
+              <Label htmlFor="tx-program">Programa *</Label>
               <Select value={form.program_id} onValueChange={(v) => set('program_id', v)}>
                 <SelectTrigger id="tx-program">
-                  <SelectValue placeholder="Selecione..." />
+                  <SelectValue placeholder="Selecione o programa..." />
                 </SelectTrigger>
                 <SelectContent>
                   {programs.map((p) => (
@@ -170,34 +179,34 @@ export function TransactionFormDialog({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="tx-type">Tipo</Label>
+              <Label htmlFor="tx-type">Tipo *</Label>
               <Select value={form.type} onValueChange={(v) => set('type', v)}>
                 <SelectTrigger id="tx-type">
-                  <SelectValue placeholder="Selecione..." />
+                  <SelectValue placeholder="Selecione o tipo..." />
                 </SelectTrigger>
                 <SelectContent>
                   {TRANSACTION_TYPES.map((t) => (
                     <SelectItem key={t} value={t}>
-                      {TYPE_LABELS[t]}
+                      {TYPE_LABELS[t] || t}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tx-qty">Quantidade</Label>
+              <Label htmlFor="tx-qty">Quantidade de Milhas *</Label>
               <Input
                 id="tx-qty"
                 type="number"
                 value={form.quantity}
                 onChange={(e) => set('quantity', e.target.value)}
-                placeholder="0"
+                placeholder="Ex: 10000"
               />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="tx-cost">Custo/1k (R$)</Label>
+              <Label htmlFor="tx-cost">Custo / 1k (R$)</Label>
               <Input
                 id="tx-cost"
                 type="number"
@@ -208,7 +217,9 @@ export function TransactionFormDialog({
               />
             </div>
             <div className="flex items-center justify-between pt-6">
-              <Label htmlFor="tx-credit">Crédito</Label>
+              <Label htmlFor="tx-credit" className="cursor-pointer">
+                {form.is_credit ? 'Entrada (Crédito)' : 'Saída (Débito/Resgate)'}
+              </Label>
               <Switch
                 id="tx-credit"
                 checked={form.is_credit}
@@ -222,7 +233,7 @@ export function TransactionFormDialog({
               id="tx-notes"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
-              placeholder="Opcional..."
+              placeholder="Ex: Bônus de transferência, compra Livelo..."
               rows={2}
             />
           </div>
@@ -233,7 +244,7 @@ export function TransactionFormDialog({
           </Button>
           <Button onClick={handleSubmit} disabled={saving}>
             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            {transaction ? 'Salvar' : 'Registrar'}
+            {transaction ? 'Salvar Alterações' : 'Registrar'}
           </Button>
         </DialogFooter>
       </DialogContent>

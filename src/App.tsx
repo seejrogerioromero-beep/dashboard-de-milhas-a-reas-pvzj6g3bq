@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 
 import Index from './pages/Index'
 import Login from './pages/Login'
+import Settings from './pages/Settings'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 
@@ -22,7 +23,8 @@ const App = () => (
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Index />} />
-              {/* Other dashboard routes would go here */}
+              <Route path="/transactions" element={<Index />} />
+              <Route path="/settings" element={<Settings />} />
             </Route>
           </Route>
 
