@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Program } from '@/services/api'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { decryptSensitiveText } from '@/lib/crypto'
@@ -18,6 +19,7 @@ import {
   CreditCard,
   Building2,
   FileText,
+  ExternalLink,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -93,6 +95,7 @@ function getExpiryStatus(dateStr?: string, customAlert?: string): ExpiryStatus {
 
 export default function DashboardCards({ programs, onEdit, onDelete }: DashboardCardsProps) {
   const safePrograms = programs ?? []
+  const navigate = useNavigate()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, string>>({})
   const [decryptingId, setDecryptingId] = useState<string | null>(null)
@@ -168,39 +171,45 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
             {expiry.status === 'warning' && <div className="h-1.5 w-full bg-amber-500" />}
 
             <CardHeader className="flex flex-row items-center justify-between pb-2 bg-slate-50/50 dark:bg-slate-900/50 border-b">
-              <CardTitle className="text-base font-bold flex items-center gap-2 truncate">
+              <CardTitle
+                onClick={() => navigate(`/programas/${p.id}`)}
+                className="text-base font-bold flex items-center gap-2 truncate cursor-pointer hover:text-primary transition-colors"
+                title="Clique para ver o histórico e detalhes do programa"
+              >
                 {getTypeIcon(p.type)}
                 <span className="truncate">{p.name}</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 transition-opacity" />
               </CardTitle>
               <div className="flex items-center gap-1">
                 <Badge variant="secondary" className="text-xs uppercase font-medium">
                   {p.type || 'aéreo'}
                 </Badge>
-                {(onEdit || onDelete) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 opacity-70 group-hover:opacity-100 transition-opacity"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {onEdit && (
-                        <DropdownMenuItem onClick={() => onEdit(p)}>
-                          <Pencil className="w-4 h-4 mr-2" /> Editar / Configurar
-                        </DropdownMenuItem>
-                      )}
-                      {onDelete && (
-                        <DropdownMenuItem onClick={() => onDelete(p)} className="text-rose-600">
-                          <Trash2 className="w-4 h-4 mr-2" /> Excluir
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 opacity-70 group-hover:opacity-100 transition-opacity"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => navigate(`/programas/${p.id}`)}>
+                      <ExternalLink className="w-4 h-4 mr-2" /> Ver Detalhes & Histórico
+                    </DropdownMenuItem>
+                    {onEdit && (
+                      <DropdownMenuItem onClick={() => onEdit(p)}>
+                        <Pencil className="w-4 h-4 mr-2" /> Editar / Configurar
+                      </DropdownMenuItem>
+                    )}
+                    {onDelete && (
+                      <DropdownMenuItem onClick={() => onDelete(p)} className="text-rose-600">
+                        <Trash2 className="w-4 h-4 mr-2" /> Excluir
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </CardHeader>
 

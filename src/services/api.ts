@@ -73,6 +73,19 @@ export const getPrograms = async (): Promise<Program[]> => {
   return pb.collection('programs').getFullList<Program>({ sort: '-balance' })
 }
 
+export const getProgramById = async (id: string): Promise<Program> => {
+  return pb.collection('programs').getOne<Program>(id)
+}
+
+export const getTransactionsByProgram = async (programId: string): Promise<Transaction[]> => {
+  return pb.collection('transactions').getFullList<Transaction>({
+    filter: `program_id = '${programId}'`,
+    sort: '-date',
+    expand: 'program_id',
+    limit: 500,
+  })
+}
+
 export const getTransactions = async (): Promise<Transaction[]> => {
   return pb.collection('transactions').getFullList<Transaction>({
     sort: '-date',

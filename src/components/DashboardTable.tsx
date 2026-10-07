@@ -26,7 +26,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Pencil, Trash2, Filter, X } from 'lucide-react'
+import { MoreVertical, Pencil, Trash2, Filter, X, Download } from 'lucide-react'
+import { exportTransactionsToCsv } from '@/lib/exportCsv'
+import { toast } from '@/hooks/use-toast'
 
 interface DashboardTableProps {
   transactions?: Transaction[] | null
@@ -72,6 +74,26 @@ export default function DashboardTable({
     setEndDate('')
   }
 
+  const handleExportCsv = () => {
+    if (filteredTransactions.length === 0) {
+      toast({
+        title: 'Nenhum dado para exportar',
+        description: 'A lista atual não possui movimentações com os filtros selecionados.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    const progMap = new Map<string, Program>()
+    ;(programs || []).forEach((p) => progMap.set(p.id, p))
+
+    exportTransactionsToCsv(filteredTransactions, progMap)
+    toast({
+      title: 'Exportação concluída!',
+      description: `${filteredTransactions.length} movimentação(ões) exportada(s) para CSV compatível com Excel.`,
+    })
+  }
+
   const filteredTransactions = useMemo(() => {
     return safe.filter((tx) => {
       if (filterProgram !== 'all' && tx.program_id !== filterProgram) {
@@ -115,6 +137,16 @@ export default function DashboardTable({
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="text-xs h-8"
+              title="Exportar dados filtrados para CSV (Excel)"
+            >
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              Exportar
+            </Button>
             <Button
               variant={showFilters || hasActiveFilters ? 'secondary' : 'outline'}
               size="sm"

@@ -214,6 +214,19 @@ export function ProgramFormDialog({
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="prog-holder-quick">Pessoa / Titular da Conta</Label>
+              <Input
+                id="prog-holder-quick"
+                value={holderName}
+                onChange={(e) => setHolderName(e.target.value)}
+                placeholder="Ex: Rogério Romero, Camila Romero"
+              />
+              <p className="text-xs text-muted-foreground">
+                Identifica o dono deste programa para permitir filtros por pessoa no dashboard
+                consolidado.
+              </p>
+            </div>
             {!program && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border">
                 <div className="space-y-2">

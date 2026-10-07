@@ -34,13 +34,77 @@ const MOCK_HISTORY_DATA = [
   { month: 'Dez', total: 337000 },
 ]
 
-export function HistoryChart() {
+export function HistoryChart({
+  transactions = [],
+  programs = [],
+}: {
+  transactions?: Transaction[]
+  programs?: Program[]
+}) {
+  // Se temos movimentações e programas, calcula histórico real acumulado dos últimos 12 meses
+  const historyData = (() => {
+    const currentTotal = (programs || []).reduce((acc, p) => acc + (p.balance || 0), 0)
+
+    if (!transactions || transactions.length === 0) {
+      // Se não há movimentações no filtro, mostra pontos baseados no saldo atual
+      return [{ month: 'Saldo Atual', total: currentTotal }]
+    }
+
+    // Ordenar todas as transações por data crescente
+    const sorted = [...transactions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    )
+
+    // Agrupa por Mês/Ano (ex: Jan/26, Fev/26) pegando o último saldo conhecido
+    const monthNames = [
+      'Jan',
+      'Fev',
+      'Mar',
+      'Abr',
+      'Mai',
+      'Jun',
+      'Jul',
+      'Ago',
+      'Set',
+      'Out',
+      'Nov',
+      'Dez',
+    ]
+
+    const monthlyMap = new Map<string, number>()
+
+    sorted.forEach((tx) => {
+      try {
+        const d = new Date(tx.date)
+        const key = `${monthNames[d.getMonth()]}/${String(d.getFullYear()).slice(-2)}`
+        // tx.balance_after é o saldo pós-movimentação
+        monthlyMap.set(key, tx.balance_after)
+      } catch {
+        // ignore
+      }
+    })
+
+    if (monthlyMap.size === 0) {
+      return [{ month: 'Atual', total: currentTotal }]
+    }
+
+    const data = Array.from(monthlyMap.entries()).map(([month, total]) => ({
+      month,
+      total,
+    }))
+
+    // Se tiver apenas 1 ponto, adiciona o estado consolidado atual para renderizar curva suave
+    if (data.length === 1 && currentTotal !== data[0].total) {
+      data.push({ month: 'Atual', total: currentTotal })
+    }
+
+    return data
+  })()
+
   return (
     <Card className="bg-white border-slate-200">
       <CardHeader>
-        <CardTitle className="text-base font-semibold text-slate-900">
-          Evolução do Saldo Global
-        </CardTitle>
+        <CardTitle className="text-base font-semibold text-slate-900">Evolução do Saldo</CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer
@@ -52,7 +116,7 @@ export function HistoryChart() {
           }}
           className="h-[300px] w-full"
         >
-          <AreaChart data={MOCK_HISTORY_DATA} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+          <AreaChart data={historyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="fillTotal" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.2} />
@@ -71,7 +135,7 @@ export function HistoryChart() {
               axisLine={false}
               tickLine={false}
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-              tickFormatter={(val) => `${val / 1000}k`}
+              tickFormatter={(val) => (val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`)}
               dx={-10}
             />
             <ChartTooltip
@@ -163,14 +227,14 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
 
 export default function DashboardCharts({
   programs,
-  transactions: _transactions,
+  transactions,
 }: {
   programs: Program[]
   transactions: Transaction[]
 }) {
   return (
     <div className="space-y-6">
-      <HistoryChart />
+      <HistoryChart transactions={transactions} programs={programs} />
       <CostComparisonChart programs={programs} />
     </div>
   )

@@ -170,7 +170,7 @@ export function TransactionFormDialog({
                 <SelectContent>
                   {programs.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      {p.name} {p.holder_name ? `(${p.holder_name})` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -227,6 +227,18 @@ export function TransactionFormDialog({
               />
             </div>
           </div>
+          {/* Informação do Titular herdado */}
+          {(() => {
+            const selectedProg = programs.find((p) => p.id === form.program_id)
+            if (!selectedProg?.holder_name) return null
+            return (
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border text-xs text-muted-foreground flex items-center justify-between">
+                <span>Pessoa / Titular da Conta:</span>
+                <span className="font-semibold text-foreground">{selectedProg.holder_name}</span>
+              </div>
+            )
+          })()}
+
           <div className="space-y-2">
             <Label htmlFor="tx-notes">Observações</Label>
             <Textarea

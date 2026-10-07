@@ -16,7 +16,14 @@ import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatCurrency, formatNumber } from '@/lib/format'
-import { Plus, Settings2 } from 'lucide-react'
+import { Plus, Settings2, Users, User } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +48,7 @@ export default function Index() {
   const [editProgram, setEditProgram] = useState<Program | null>(null)
   const [editTx, setEditTx] = useState<Transaction | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
+  const [selectedPerson, setSelectedPerson] = useState<string>('all')
 
   const loadData = async () => {
     try {
@@ -60,8 +68,31 @@ export default function Index() {
   useRealtime('programs', loadData)
   useRealtime('transactions', loadData)
 
-  const totalMiles = programs.reduce((a, p) => a + p.balance, 0)
-  const totalValue = programs.reduce((a, p) => a + p.total_inventory_value, 0)
+  // Lista única de titulares cadastrados
+  const distinctPersons = Array.from(
+    new Set(
+      programs
+        .map((p) => p.holder_name?.trim())
+        .filter((h): h is string => Boolean(h && h.length > 0)),
+    ),
+  ).sort()
+
+  // Programas filtrados pela pessoa selecionada (ou todos no consolidado)
+  const filteredPrograms =
+    selectedPerson === 'all'
+      ? programs
+      : programs.filter((p) => (p.holder_name || '').trim() === selectedPerson)
+
+  const filteredProgramIds = new Set(filteredPrograms.map((p) => p.id))
+
+  // Transações filtradas correspondentes aos programas da pessoa selecionada
+  const filteredTransactions =
+    selectedPerson === 'all'
+      ? transactions
+      : transactions.filter((t) => filteredProgramIds.has(t.program_id))
+
+  const totalMiles = filteredPrograms.reduce((a, p) => a + (p.balance || 0), 0)
+  const totalValue = filteredPrograms.reduce((a, p) => a + (p.total_inventory_value || 0), 0)
   const globalAvgCost = totalMiles > 0 ? totalValue / (totalMiles / 1000) : 0
 
   const handleEditProgram = (p: Program) => {
@@ -117,13 +148,44 @@ export default function Index() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Resumo consolidado do seu portfólio de milhas.
+            {selectedPerson === 'all'
+              ? 'Visão consolidada de todos os programas e titulares.'
+              : `Portfólio filtrado para ${selectedPerson}.`}
           </p>
         </div>
-        <div className="flex w-full sm:w-auto items-center gap-3">
+        <div className="flex flex-wrap w-full sm:w-auto items-center gap-3">
+          {/* Seletor / Filtro por Pessoa */}
+          <div className="flex items-center gap-2 bg-card border rounded-lg px-2.5 py-1 shadow-sm w-full sm:w-auto">
+            <Users className="w-4 h-4 text-muted-foreground shrink-0" />
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+              Titular:
+            </span>
+            <Select value={selectedPerson} onValueChange={setSelectedPerson}>
+              <SelectTrigger className="h-8 border-0 bg-transparent shadow-none text-xs focus:ring-0 min-w-[140px]">
+                <SelectValue placeholder="Todos os Titulares" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-3.5 h-3.5 text-primary" />
+                    <span>Todos (Consolidado)</span>
+                  </div>
+                </SelectItem>
+                {distinctPersons.map((person) => (
+                  <SelectItem key={person} value={person}>
+                    <div className="flex items-center gap-2">
+                      <User className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>{person}</span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <Button
             variant="outline"
-            className="w-full sm:w-auto"
+            className="flex-1 sm:flex-initial"
             onClick={() => {
               setEditProgram(null)
               setProgramDialog(true)
@@ -132,7 +194,7 @@ export default function Index() {
             <Settings2 className="w-4 h-4 mr-2" /> Novo Programa
           </Button>
           <Button
-            className="w-full sm:w-auto"
+            className="flex-1 sm:flex-initial"
             onClick={() => {
               setEditTx(null)
               setTxDialog(true)
@@ -142,6 +204,26 @@ export default function Index() {
           </Button>
         </div>
       </div>
+
+      {selectedPerson !== 'all' && (
+        <div className="flex items-center justify-between bg-primary/10 border border-primary/20 text-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm">
+          <div className="flex items-center gap-2">
+            <User className="w-4 h-4 shrink-0" />
+            <span>
+              Exibindo apenas programas e movimentações de <strong>{selectedPerson}</strong> (
+              {filteredPrograms.length} programa(s))
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setSelectedPerson('all')}
+            className="h-7 text-xs hover:bg-primary/20"
+          >
+            Ver Consolidado
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 xl:gap-6">
         <div className="p-6 md:p-8 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl shadow-elevation relative overflow-hidden">
@@ -169,19 +251,23 @@ export default function Index() {
       </div>
 
       <div>
-        <h3 className="text-xl font-bold mb-4">Meus Programas</h3>
+        <h3 className="text-xl font-bold mb-4">
+          {selectedPerson === 'all'
+            ? 'Meus Programas (Consolidado)'
+            : `Programas de ${selectedPerson}`}
+        </h3>
         <DashboardCards
-          programs={programs}
+          programs={filteredPrograms}
           onEdit={handleEditProgram}
           onDelete={handleDeleteProgram}
         />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 xl:gap-8 items-start">
-        <DashboardCharts programs={programs} transactions={transactions} />
+        <DashboardCharts programs={filteredPrograms} transactions={filteredTransactions} />
         <DashboardTable
-          transactions={transactions}
-          programs={programs}
+          transactions={filteredTransactions}
+          programs={filteredPrograms}
           onEdit={handleEditTx}
           onDelete={handleDeleteTx}
         />
