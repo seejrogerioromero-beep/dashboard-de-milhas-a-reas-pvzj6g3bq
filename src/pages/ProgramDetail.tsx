@@ -11,6 +11,8 @@ import {
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { decryptSensitiveText } from '@/lib/crypto'
 import { exportTransactionsToCsv } from '@/lib/exportCsv'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
+import { CostScenarioSelector } from '@/components/CostScenarioSelector'
 import { ProgramFormDialog } from '@/components/ProgramFormDialog'
 import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
@@ -80,6 +82,7 @@ const TYPE_MAP: Record<string, string> = {
 export default function ProgramDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { scenario, isAlternative, getProgramAvgCost, getProgramInventoryValue } = useCostScenario()
 
   const [program, setProgram] = useState<Program | null>(null)
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -157,10 +160,15 @@ export default function ProgramDetail() {
     }
     const map = new Map<string, Program>()
     map.set(program.id, program)
-    exportTransactionsToCsv(transactions, map, `movimentacoes_${program.slug || 'programa'}`)
+    exportTransactionsToCsv(
+      transactions,
+      map,
+      `movimentacoes_${program.slug || 'programa'}`,
+      scenario,
+    )
     toast({
       title: 'Exportação concluída!',
-      description: `${transactions.length} movimentação(ões) exportada(s) para CSV compatível com Excel.`,
+      description: `${transactions.length} movimentação(ões) exportada(s) para CSV compatível com Excel (${isAlternative ? 'Cenário Alternativo' : 'Custo Oficial'}).`,
     })
   }
 
@@ -275,7 +283,8 @@ export default function ProgramDetail() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <CostScenarioSelector />
           {program.login_url && (
             <Button
               variant="outline"
@@ -355,21 +364,39 @@ export default function ProgramDetail() {
         </div>
 
         <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Custo Médio (R$ / milheiro)
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+            <span>Custo Médio (R$ / milheiro)</span>
+            {isAlternative && (
+              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
+                CENÁRIO ALTERNATIVO
+              </span>
+            )}
           </span>
-          <div className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums text-foreground">
-            {formatCurrency(program.avg_cost)}
+          <div
+            className={`text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums ${
+              isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+            }`}
+          >
+            {formatCurrency(getProgramAvgCost(program))}
             <span className="text-sm font-normal text-muted-foreground ml-1.5">/ 1.000 milhas</span>
           </div>
         </div>
 
         <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Custo Total do Estoque
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+            <span>Custo Total do Estoque</span>
+            {isAlternative && (
+              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
+                CENÁRIO ALTERNATIVO
+              </span>
+            )}
           </span>
-          <div className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums text-foreground">
-            {formatCurrency(program.total_inventory_value)}
+          <div
+            className={`text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums ${
+              isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+            }`}
+          >
+            {formatCurrency(getProgramInventoryValue(program))}
           </div>
         </div>
       </div>
@@ -701,11 +728,25 @@ export default function ProgramDetail() {
                       {formatNumber(tx.balance_after)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
-                      {formatCurrency(
-                        tx.unit_cost > 0
-                          ? (tx.balance_after / 1000) * tx.unit_cost
-                          : (tx.balance_after / 1000) * (program.avg_cost || 0),
-                      )}
+                      {(() => {
+                        const effCost = isAlternative
+                          ? getProgramAvgCost(program)
+                          : tx.unit_cost > 0
+                            ? tx.unit_cost
+                            : program.avg_cost || 0
+                        const totalInv = (tx.balance_after / 1000) * effCost
+                        return (
+                          <span
+                            className={
+                              isAlternative
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-foreground'
+                            }
+                          >
+                            {formatCurrency(totalInv)}
+                          </span>
+                        )
+                      })()}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                       {tx.notes || '—'}

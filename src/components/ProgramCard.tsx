@@ -2,11 +2,13 @@ import { Program } from '@/services/api'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency, formatMiles } from '@/lib/formatters'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
 import { AlertTriangle, Plane } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export function ProgramCard({ program, className }: { program: Program; className?: string }) {
   const hasAlert = !!program.alert_message
+  const { getProgramAvgCost, getProgramInventoryValue, isAlternative } = useCostScenario()
 
   return (
     <Card
@@ -25,7 +27,11 @@ export function ProgramCard({ program, className }: { program: Program; classNam
             <div>
               <h3 className="font-semibold text-slate-900">{program.name}</h3>
               <p className="text-sm text-slate-500">
-                R$ / milheiro: {formatCurrency(program.avg_cost)}
+                R$ / milheiro:{' '}
+                <span className={isAlternative ? 'text-amber-600 font-semibold' : ''}>
+                  {formatCurrency(getProgramAvgCost(program))}
+                </span>
+                {isAlternative && <span className="text-xs text-amber-600 ml-1">(alt)</span>}
               </p>
             </div>
           </div>
@@ -49,8 +55,10 @@ export function ProgramCard({ program, className }: { program: Program; classNam
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-slate-500">Custo Total do Estoque</span>
-            <span className="font-medium text-slate-700">
-              {formatCurrency(program.total_inventory_value)}
+            <span
+              className={`font-medium ${isAlternative ? 'text-amber-600 font-semibold' : 'text-slate-700'}`}
+            >
+              {formatCurrency(getProgramInventoryValue(program))}
             </span>
           </div>
         </div>

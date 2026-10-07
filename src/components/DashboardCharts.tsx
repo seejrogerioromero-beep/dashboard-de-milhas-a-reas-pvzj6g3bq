@@ -1,5 +1,7 @@
+import { useMemo } from 'react'
 import { Program, Transaction } from '@/services/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
 import {
   ChartContainer,
   ChartTooltip,
@@ -157,20 +159,29 @@ export function HistoryChart({
 }
 
 export function CostComparisonChart({ programs }: { programs: Program[] }) {
-  const data = programs
-    .filter((p) => p.balance > 0)
-    .sort((a, b) => a.avg_cost - b.avg_cost)
-    .map((p) => ({
-      name: p.name.split(' ')[0], // Short name
-      cost: p.avg_cost,
-      fullName: p.name,
-    }))
+  const { getProgramAvgCost, isAlternative } = useCostScenario()
+
+  const data = useMemo(() => {
+    return programs
+      .filter((p) => p.balance > 0)
+      .map((p) => ({
+        name: p.name.split(' ')[0],
+        cost: getProgramAvgCost(p),
+        fullName: p.name,
+      }))
+      .sort((a, b) => a.cost - b.cost)
+  }, [programs, getProgramAvgCost])
 
   return (
     <Card className="bg-white border-slate-200">
       <CardHeader>
-        <CardTitle className="text-base font-semibold text-slate-900">
-          Custo Médio por Programa (R$ / milheiro)
+        <CardTitle className="text-base font-semibold text-slate-900 flex items-center justify-between">
+          <span>Custo Médio por Programa (R$ / milheiro)</span>
+          {isAlternative && (
+            <span className="text-xs font-normal text-amber-600 dark:text-amber-500">
+              (Cenário Alternativo)
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>

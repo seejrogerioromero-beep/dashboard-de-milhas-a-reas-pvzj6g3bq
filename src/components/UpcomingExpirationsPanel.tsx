@@ -1,6 +1,7 @@
 import { Program } from '@/services/api'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatCurrency } from '@/lib/format'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,6 +35,7 @@ export function UpcomingExpirationsPanel({
   selectedPerson,
 }: UpcomingExpirationsPanelProps) {
   const navigate = useNavigate()
+  const { getProgramAvgCost, isAlternative } = useCostScenario()
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -186,6 +188,23 @@ export function UpcomingExpirationsPanel({
                       <span>Data de validade:</span>
                       <span className="font-medium text-foreground">
                         {expDate.toLocaleDateString('pt-BR')}
+                      </span>
+                    </div>
+
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>
+                        Custo do estoque em risco
+                        {isAlternative && (
+                          <span className="text-[10px] text-amber-600 ml-1">(alt)</span>
+                        )}
+                        :
+                      </span>
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                        }`}
+                      >
+                        {formatCurrency((p.balance / 1000) * getProgramAvgCost(p))}
                       </span>
                     </div>
                   </div>

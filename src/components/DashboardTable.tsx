@@ -29,6 +29,7 @@ import {
 import { MoreVertical, Pencil, Trash2, Filter, X, Download } from 'lucide-react'
 import { exportTransactionsToCsv } from '@/lib/exportCsv'
 import { toast } from '@/hooks/use-toast'
+import { useCostScenario, getEffectiveAvgCost } from '@/hooks/use-cost-scenario'
 
 interface DashboardTableProps {
   transactions?: Transaction[] | null
@@ -56,6 +57,7 @@ export default function DashboardTable({
 }: DashboardTableProps) {
   const safe = transactions ?? []
   const hasActions = Boolean(onEdit || onDelete)
+  const { scenario, isAlternative, getProgramAvgCost } = useCostScenario()
 
   // Filtros avançados
   const [filterProgram, setFilterProgram] = useState<string>('all')
@@ -87,10 +89,10 @@ export default function DashboardTable({
     const progMap = new Map<string, Program>()
     ;(programs || []).forEach((p) => progMap.set(p.id, p))
 
-    exportTransactionsToCsv(filteredTransactions, progMap)
+    exportTransactionsToCsv(filteredTransactions, progMap, 'movimentacoes_milhas', scenario)
     toast({
       title: 'Exportação concluída!',
-      description: `${filteredTransactions.length} movimentação(ões) exportada(s) para CSV compatível com Excel.`,
+      description: `${filteredTransactions.length} movimentação(ões) exportada(s) para CSV compatível com Excel (${isAlternative ? 'Cenário Alternativo' : 'Custo Oficial'}).`,
     })
   }
 
@@ -288,11 +290,26 @@ export default function DashboardTable({
                     {(() => {
                       const prog =
                         t.expand?.program_id || (programs || []).find((p) => p.id === t.program_id)
-                      const costPerThousand = t.unit_cost > 0 ? t.unit_cost : prog?.avg_cost || 0
+                      const costPerThousand =
+                        isAlternative && prog
+                          ? getProgramAvgCost(prog)
+                          : t.unit_cost > 0
+                            ? t.unit_cost
+                            : prog
+                              ? prog.avg_cost
+                              : 0
                       const totalInv = (t.balance_after / 1000) * costPerThousand
-                      return totalInv > 0
-                        ? `R$ ${totalInv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : '—'
+                      return totalInv > 0 ? (
+                        <span
+                          className={
+                            isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                          }
+                        >
+                          {`R$ ${totalInv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        </span>
+                      ) : (
+                        '—'
+                      )
                     })()}
                   </TableCell>
                   {hasActions && (

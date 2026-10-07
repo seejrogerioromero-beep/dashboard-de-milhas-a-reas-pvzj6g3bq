@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from './hooks/use-auth'
+import { CostScenarioProvider } from './hooks/use-cost-scenario'
 import { ProtectedRoute } from './components/ProtectedRoute'
 
 import Index from './pages/Index'
@@ -14,27 +15,29 @@ import Layout from './components/Layout'
 
 const App = () => (
   <AuthProvider>
-    <BrowserRouter>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <Routes>
-          <Route path="/login" element={<Login />} />
+    <CostScenarioProvider>
+      <BrowserRouter>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <Routes>
+            <Route path="/login" element={<Login />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route element={<Layout />}>
-              <Route path="/" element={<Index />} />
-              <Route path="/transactions" element={<Index />} />
-              <Route path="/programas/:id" element={<ProgramDetail />} />
-              <Route path="/programs/:id" element={<ProgramDetail />} />
-              <Route path="/settings" element={<Settings />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+                <Route path="/" element={<Index />} />
+                <Route path="/transactions" element={<Index />} />
+                <Route path="/programas/:id" element={<ProgramDetail />} />
+                <Route path="/programs/:id" element={<ProgramDetail />} />
+                <Route path="/settings" element={<Settings />} />
+              </Route>
             </Route>
-          </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </TooltipProvider>
-    </BrowserRouter>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </TooltipProvider>
+      </BrowserRouter>
+    </CostScenarioProvider>
   </AuthProvider>
 )
 

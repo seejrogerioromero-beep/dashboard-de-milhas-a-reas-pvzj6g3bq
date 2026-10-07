@@ -1,4 +1,5 @@
 import { Transaction, Program } from '@/services/api'
+import { CostScenario, getEffectiveAvgCost } from '@/hooks/use-cost-scenario'
 
 /**
  * Escapa uma célula individual para formato CSV padrão RFC 4180
@@ -43,6 +44,7 @@ export function exportFullBackupToCsv(
   programs: Program[],
   transactions: Transaction[],
   filenamePrefix = 'backup_completo_milhas',
+  scenario: CostScenario = 'official',
 ) {
   const progMap = new Map<string, Program>()
   programs.forEach((p) => progMap.set(p.id, p))
@@ -112,8 +114,18 @@ export function exportFullBackupToCsv(
         escapeCsvCell(p.type || 'aéreo'),
         escapeCsvCell(p.holder_name || 'Rogério Romero'),
         escapeCsvCell(formatNumberPtBr(p.balance || 0)),
-        escapeCsvCell(formatNumberPtBr(p.avg_cost || 0)),
-        escapeCsvCell(formatNumberPtBr(p.total_inventory_value || 0)),
+        escapeCsvCell(
+          formatNumberPtBr(
+            scenario === 'alternative' ? getEffectiveAvgCost(p, 'alternative') : p.avg_cost || 0,
+          ),
+        ),
+        escapeCsvCell(
+          formatNumberPtBr(
+            scenario === 'alternative'
+              ? (p.balance / 1000) * getEffectiveAvgCost(p, 'alternative')
+              : p.total_inventory_value || 0,
+          ),
+        ),
         escapeCsvCell(p.loyalty_number || ''),
         escapeCsvCell(expiryMilesStr),
         escapeCsvCell(p.target_description || ''),
@@ -202,6 +214,7 @@ export function exportTransactionsToCsv(
   transactions: Transaction[],
   programsMap: Map<string, Program> | Record<string, Program>,
   filenamePrefix = 'movimentacoes_milhas',
+  scenario: CostScenario = 'official',
 ) {
   const headers = [
     'Data',
@@ -242,11 +255,18 @@ export function exportTransactionsToCsv(
     const balanceAfter = formatNumberPtBr(tx.balance_after || 0)
 
     // Custo total do estoque: (saldo pós-movimentação / 1000) * custo unitário do milheiro
-    const costPerThousand = tx.unit_cost > 0 ? tx.unit_cost : program?.avg_cost || 0
+    const effCost =
+      scenario === 'alternative' && program
+        ? getEffectiveAvgCost(program, 'alternative')
+        : tx.unit_cost > 0
+          ? tx.unit_cost
+          : program?.avg_cost || 0
     const inventoryValue =
-      costPerThousand > 0 && tx.balance_after
-        ? (tx.balance_after / 1000) * costPerThousand
-        : program?.total_inventory_value || 0
+      effCost > 0 && tx.balance_after
+        ? (tx.balance_after / 1000) * effCost
+        : scenario === 'alternative' && program
+          ? (program.balance / 1000) * effCost
+          : program?.total_inventory_value || 0
     const costFormatted = formatNumberPtBr(inventoryValue)
 
     // Observações

@@ -9,9 +9,12 @@ import pb from '@/lib/pocketbase/client'
 import { User, Shield, KeyRound, CheckCircle2, Lock, Download, Database, Check } from 'lucide-react'
 import { getPrograms, getTransactions } from '@/services/api'
 import { exportFullBackupToCsv } from '@/lib/exportCsv'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
+import { CostScenarioSelector } from '@/components/CostScenarioSelector'
 
 export default function Settings() {
   const { user } = useAuth()
+  const { scenario, isAlternative } = useCostScenario()
   const [name, setName] = useState(user?.name || '')
   const [oldPassword, setOldPassword] = useState('')
   const [password, setPassword] = useState('')
@@ -27,12 +30,12 @@ export default function Settings() {
     try {
       const [programs, transactions] = await Promise.all([getPrograms(), getTransactions()])
 
-      exportFullBackupToCsv(programs || [], transactions || [])
+      exportFullBackupToCsv(programs || [], transactions || [], 'backup_completo_milhas', scenario)
 
       setBackupSuccess(true)
       toast({
         title: 'Backup exportado com sucesso!',
-        description: `Arquivo CSV gerado com ${programs.length} programa(s) e ${transactions.length} movimentação(ões).`,
+        description: `Arquivo CSV gerado com ${programs.length} programa(s) e ${transactions.length} movimentação(ões) (${isAlternative ? 'Cenário Alternativo' : 'Custo Oficial'}).`,
       })
       setTimeout(() => setBackupSuccess(false), 3500)
     } catch (err: unknown) {
@@ -197,6 +200,26 @@ export default function Settings() {
         </Card>
       </div>
 
+      {/* PREFERÊNCIA DE CENÁRIO DE CUSTOS */}
+      <Card className="border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Database className="w-5 h-5 text-primary" /> Cenário de Custo do Milheiro
+          </CardTitle>
+          <CardDescription>
+            Escolha qual tabela de custos médios utilizar nos cálculos de inventário e resumo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <CostScenarioSelector showDescription />
+          <p className="text-xs text-muted-foreground">
+            Sua escolha fica salva neste navegador e altera imediatamente os valores exibidos no
+            Dashboard, detalhes de programas e exportações CSV. O banco de dados sempre preserva os
+            custos oficiais.
+          </p>
+        </CardContent>
+      </Card>
+
       {/* BACKUP COMPLETO DA BASE */}
       <Card className="border-border">
         <CardHeader>
@@ -212,8 +235,8 @@ export default function Settings() {
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">
             O backup completo é ideal para manter uma cópia de segurança física no seu computador ou
-            para alimentar planilhas externas. Ele inclui 100% dos dados cadastrados no banco de
-            dados, sem filtros aplicados.
+            para alimentar planilhas externas. Os valores refletem o cenário de custos atualmente
+            ativo ({isAlternative ? 'Cenário Alternativo' : 'Oficial da Planilha'}).
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={handleExportFullBackup} disabled={exportingBackup} className="gap-2">
@@ -234,7 +257,6 @@ export default function Settings() {
           </div>
         </CardContent>
       </Card>
-
       {/* SEGURANÇA DAS CREDENCIAIS DOS PROGRAMAS */}
       <Card className="bg-slate-50 dark:bg-slate-900 border-border">
         <CardHeader>

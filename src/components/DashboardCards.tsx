@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Program } from '@/services/api'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { decryptSensitiveText } from '@/lib/crypto'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
 import {
   AlertTriangle,
   Plane,
@@ -97,6 +98,7 @@ function getExpiryStatus(dateStr?: string, customAlert?: string): ExpiryStatus {
 export default function DashboardCards({ programs, onEdit, onDelete }: DashboardCardsProps) {
   const safePrograms = programs ?? []
   const navigate = useNavigate()
+  const { getProgramAvgCost, getProgramInventoryValue, isAlternative } = useCostScenario()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, string>>({})
   const [decryptingId, setDecryptingId] = useState<string | null>(null)
@@ -242,17 +244,35 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                   <div>
                     <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
                       Custo Médio (R$ / milheiro)
+                      {isAlternative && (
+                        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold lowercase">
+                          (alt)
+                        </span>
+                      )}
                     </span>
-                    <span className="font-semibold text-foreground">
-                      {formatCurrency(p.avg_cost)}
+                    <span
+                      className={`font-semibold ${
+                        isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                      }`}
+                    >
+                      {formatCurrency(getProgramAvgCost(p))}
                     </span>
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
                       Custo Total do Estoque
+                      {isAlternative && (
+                        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold lowercase">
+                          (alt)
+                        </span>
+                      )}
                     </span>
-                    <span className="font-semibold text-foreground">
-                      {formatCurrency(p.total_inventory_value)}
+                    <span
+                      className={`font-semibold ${
+                        isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                      }`}
+                    >
+                      {formatCurrency(getProgramInventoryValue(p))}
                     </span>
                   </div>
                 </div>

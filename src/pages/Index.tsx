@@ -17,6 +17,8 @@ import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatCurrency, formatNumber } from '@/lib/format'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
+import { CostScenarioSelector } from '@/components/CostScenarioSelector'
 import { Plus, Settings2, Users, User, ArrowRightLeft } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -45,6 +47,8 @@ type DeleteTarget = { type: 'program' | 'transaction'; id: string; name: string 
 export default function Index() {
   const [programs, setPrograms] = useState<Program[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>([])
+  const { isAlternative, getProgramAvgCost, getProgramInventoryValue, applyScenarioToPrograms } =
+    useCostScenario()
   const [isLoading, setIsLoading] = useState(true)
   const [programDialog, setProgramDialog] = useState(false)
   const [txDialog, setTxDialog] = useState(false)
@@ -95,7 +99,10 @@ export default function Index() {
       : transactions.filter((t) => filteredProgramIds.has(t.program_id))
 
   const totalMiles = filteredPrograms.reduce((a, p) => a + (p.balance || 0), 0)
-  const totalValue = filteredPrograms.reduce((a, p) => a + (p.total_inventory_value || 0), 0)
+  const totalValue = filteredPrograms.reduce(
+    (a, p) => a + (isAlternative ? getProgramInventoryValue(p) : p.total_inventory_value || 0),
+    0,
+  )
   const globalAvgCost = totalMiles > 0 ? totalValue / (totalMiles / 1000) : 0
 
   // Métricas agregadas por titular para a visão comparativa
@@ -108,7 +115,11 @@ export default function Index() {
         (p) => (p.holder_name || '').trim().toLowerCase() === holder.trim().toLowerCase(),
       )
       const miles = holderProgs.reduce((acc, p) => acc + (p.balance || 0), 0)
-      const value = holderProgs.reduce((acc, p) => acc + (p.total_inventory_value || 0), 0)
+      const value = holderProgs.reduce(
+        (acc, p) =>
+          acc + (isAlternative ? getProgramInventoryValue(p) : p.total_inventory_value || 0),
+        0,
+      )
       const avgCost = miles > 0 ? value / (miles / 1000) : 0
       const sharePct = globalTotalMiles > 0 ? (miles / globalTotalMiles) * 100 : 0
 
@@ -182,6 +193,9 @@ export default function Index() {
           </p>
         </div>
         <div className="flex flex-wrap w-full sm:w-auto items-center gap-3">
+          {/* Toggle de Cenário de Custos */}
+          <CostScenarioSelector />
+
           {/* Seletor / Filtro por Pessoa */}
           <div className="flex items-center gap-2 bg-card border rounded-lg px-2.5 py-1 shadow-sm w-full sm:w-auto">
             <Users className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -268,16 +282,30 @@ export default function Index() {
           </div>
         </div>
         <div className="p-6 md:p-8 bg-card border border-border rounded-2xl shadow-subtle flex flex-col justify-center">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-            Custo Médio Global
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+            <span>Custo Médio Global</span>
+            {isAlternative && (
+              <Badge
+                variant="outline"
+                className="text-[10px] text-amber-700 dark:text-amber-300 border-amber-300 bg-amber-50 dark:bg-amber-950/40"
+              >
+                Cenário Alternativo
+              </Badge>
+            )}
           </h2>
-          <div className="text-4xl md:text-5xl font-extrabold mt-3 tracking-tighter tabular-nums text-foreground">
+          <div
+            className={`text-4xl md:text-5xl font-extrabold mt-3 tracking-tighter tabular-nums ${isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}
+          >
             {formatCurrency(globalAvgCost)}{' '}
             <span className="text-lg md:text-xl font-normal text-muted-foreground">/ milheiro</span>
           </div>
           <p className="text-xs text-muted-foreground mt-2">
             Valor consolidado do estoque:{' '}
-            <strong className="text-foreground">{formatCurrency(totalValue)}</strong>
+            <strong
+              className={isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}
+            >
+              {formatCurrency(totalValue)}
+            </strong>
           </p>
         </div>
       </div>
@@ -365,16 +393,28 @@ export default function Index() {
                   <div>
                     <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
                       Custo Médio (R$ / milheiro)
+                      {isAlternative && <span className="text-amber-600 ml-1">(alt)</span>}
                     </span>
-                    <span className="text-lg font-extrabold text-foreground tabular-nums">
+                    <span
+                      className={`text-lg font-extrabold tabular-nums ${
+                        isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                      }`}
+                    >
                       {formatCurrency(item.avgCost)}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Custo total do estoque:</span>
-                  <span className="font-semibold text-foreground tabular-nums">
+                  <span>
+                    Custo total do estoque
+                    {isAlternative && <span className="text-amber-600 ml-1">(alt)</span>}:
+                  </span>
+                  <span
+                    className={`font-semibold tabular-nums ${
+                      isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                    }`}
+                  >
                     {formatCurrency(item.value)}
                   </span>
                 </div>
