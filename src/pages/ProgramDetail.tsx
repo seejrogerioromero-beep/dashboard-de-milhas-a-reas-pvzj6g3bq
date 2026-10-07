@@ -60,6 +60,7 @@ import {
   FileText,
   AlertTriangle,
   MoreVertical,
+  Target,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -353,6 +354,60 @@ export default function ProgramDetail() {
           </div>
         </div>
       </div>
+
+      {/* Meta de Resgate do Programa se definida */}
+      {Boolean(program.target_miles && program.target_miles > 0) && (
+        <Card className="shadow-subtle border-border bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/60 dark:to-slate-900/20">
+          <CardContent className="pt-6">
+            {(() => {
+              const target = program.target_miles || 0
+              const current = program.balance || 0
+              const pct = Math.min(100, Math.max(0, (current / target) * 100))
+              const isMet = current >= target
+              return (
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <Target className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-semibold text-foreground">
+                          {program.target_description || 'Meta de Resgate'}
+                        </h4>
+                        <p className="text-xs text-muted-foreground">
+                          {isMet
+                            ? 'Parabéns! Meta alcançada para resgate.'
+                            : `Faltam ${formatNumber(Math.max(0, target - current))} milhas para atingir o objetivo.`}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right sm:text-right">
+                      <span
+                        className={`text-xl font-bold tabular-nums ${isMet ? 'text-emerald-600 dark:text-emerald-400' : 'text-primary'}`}
+                      >
+                        {pct.toFixed(1)}%
+                      </span>
+                      <span className="text-xs text-muted-foreground block">
+                        {formatNumber(current)} de {formatNumber(target)} pts
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 rounded-full ${
+                        isMet ? 'bg-emerald-500' : 'bg-primary'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })()}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Gráfico de Evolução do Saldo ao Longo do Tempo */}
       <Card className="shadow-subtle bg-card">

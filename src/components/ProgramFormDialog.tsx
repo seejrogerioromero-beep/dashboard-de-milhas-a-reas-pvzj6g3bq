@@ -44,6 +44,10 @@ export function ProgramFormDialog({
   const [alertMessage, setAlertMessage] = useState('')
   const [milesExpiryDate, setMilesExpiryDate] = useState('')
 
+  // Meta de Resgate
+  const [targetDescription, setTargetDescription] = useState('')
+  const [targetMiles, setTargetMiles] = useState('')
+
   // Login e Credenciais
   const [loyaltyNumber, setLoyaltyNumber] = useState('')
   const [rawPassword, setRawPassword] = useState('')
@@ -78,6 +82,8 @@ export function ProgramFormDialog({
       setAvgCost(program ? String(program.avg_cost) : '')
       setAlertMessage(program?.alert_message || '')
       setMilesExpiryDate(toDateInputVal(program?.miles_expiry_date))
+      setTargetDescription(program?.target_description || '')
+      setTargetMiles(program?.target_miles ? String(program.target_miles) : '')
 
       setLoyaltyNumber(program?.loyalty_number || '')
       setShowPassword(false)
@@ -142,6 +148,8 @@ export function ProgramFormDialog({
         visa_issue_date: visaIssueDate ? new Date(visaIssueDate).toISOString() : '',
         visa_expiry_date: visaExpiryDate ? new Date(visaExpiryDate).toISOString() : '',
         visa_country: visaCountry.trim(),
+        target_description: targetDescription.trim(),
+        target_miles: targetMiles ? Number(targetMiles) : 0,
       }
 
       if (program) {
@@ -178,11 +186,12 @@ export function ProgramFormDialog({
         </DialogHeader>
 
         <Tabs defaultValue="geral" className="w-full mt-2">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="geral">Geral & Saldo</TabsTrigger>
+            <TabsTrigger value="meta">Meta</TabsTrigger>
             <TabsTrigger value="login">Login</TabsTrigger>
-            <TabsTrigger value="titular">Titular & Docs</TabsTrigger>
-            <TabsTrigger value="visto">Visto Americano</TabsTrigger>
+            <TabsTrigger value="titular">Titular</TabsTrigger>
+            <TabsTrigger value="visto">Visto</TabsTrigger>
           </TabsList>
 
           {/* ABA 1: GERAL & SALDO */}
@@ -278,7 +287,41 @@ export function ProgramFormDialog({
             </div>
           </TabsContent>
 
-          {/* ABA 2: LOGIN & SENHA CRIPTOGRAFADA */}
+          {/* ABA 2: META DE RESGATE */}
+          <TabsContent value="meta" className="space-y-4 py-3">
+            <div className="p-3 bg-muted/60 rounded-lg text-xs text-muted-foreground">
+              Defina um objetivo para este programa (ex: passagem de ida e volta, upgrade de classe
+              ou estadia). O dashboard mostrará uma barra de progresso sóbria comparando o saldo
+              atual com a meta estipulada.
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="target-desc">Descrição da Meta</Label>
+              <Input
+                id="target-desc"
+                value={targetDescription}
+                onChange={(e) => setTargetDescription(e.target.value)}
+                placeholder="Ex: Passagem São Paulo ⇄ Miami executiva, 2 noites no resort"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="target-miles">Quantidade de Milhas / Pontos Necessária</Label>
+              <Input
+                id="target-miles"
+                type="number"
+                min="0"
+                value={targetMiles}
+                onChange={(e) => setTargetMiles(e.target.value)}
+                placeholder="Ex: 60000, 180000"
+              />
+              <p className="text-xs text-muted-foreground">
+                Deixe em branco ou zero se não desejar meta de resgate para este programa.
+              </p>
+            </div>
+          </TabsContent>
+
+          {/* ABA 3: LOGIN & SENHA CRIPTOGRAFADA */}
           <TabsContent value="login" className="space-y-4 py-3">
             <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg text-xs text-blue-800 dark:text-blue-300 flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />

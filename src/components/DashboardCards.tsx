@@ -20,6 +20,7 @@ import {
   Building2,
   FileText,
   ExternalLink,
+  Target,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -243,6 +244,59 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                     </span>
                   </div>
                 </div>
+
+                {/* META DE RESGATE & PROGRESSO */}
+                {Boolean(p.target_miles && p.target_miles > 0) && (
+                  <div className="mt-4 pt-3 border-t border-border">
+                    {(() => {
+                      const targetMiles = p.target_miles || 0
+                      const progressPct = Math.min(
+                        100,
+                        Math.max(0, (p.balance / targetMiles) * 100),
+                      )
+                      const isComplete = p.balance >= targetMiles
+                      return (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span
+                              className="text-muted-foreground flex items-center gap-1 font-medium truncate max-w-[170px]"
+                              title={p.target_description || 'Meta de Resgate'}
+                            >
+                              <Target className="w-3.5 h-3.5 text-primary shrink-0" />
+                              <span className="truncate">
+                                {p.target_description || 'Meta de Resgate'}
+                              </span>
+                            </span>
+                            <span
+                              className={`tabular-nums font-semibold ${
+                                isComplete
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-foreground'
+                              }`}
+                            >
+                              {progressPct.toFixed(0)}%
+                            </span>
+                          </div>
+
+                          {/* Barra de Progresso Sóbria */}
+                          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full transition-all duration-300 rounded-full ${
+                                isComplete ? 'bg-emerald-500' : 'bg-primary'
+                              }`}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+
+                          <div className="flex justify-between items-center text-[11px] text-muted-foreground tabular-nums">
+                            <span>{formatNumber(p.balance)}</span>
+                            <span>meta: {formatNumber(targetMiles)} pts</span>
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </div>
+                )}
 
                 {/* ALERTA DE VENCIMENTO DINÂMICO */}
                 {expiry.status !== 'none' && (

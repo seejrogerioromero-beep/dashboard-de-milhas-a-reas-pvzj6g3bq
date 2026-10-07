@@ -6,7 +6,9 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/hooks/use-auth'
 import { toast } from '@/hooks/use-toast'
 import pb from '@/lib/pocketbase/client'
-import { User, Shield, KeyRound, CheckCircle2, Lock } from 'lucide-react'
+import { User, Shield, KeyRound, CheckCircle2, Lock, Download, Database, Check } from 'lucide-react'
+import { getPrograms, getTransactions } from '@/services/api'
+import { exportFullBackupToCsv } from '@/lib/exportCsv'
 
 export default function Settings() {
   const { user } = useAuth()
@@ -16,6 +18,33 @@ export default function Settings() {
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [savingPassword, setSavingPassword] = useState(false)
+  const [exportingBackup, setExportingBackup] = useState(false)
+  const [backupSuccess, setBackupSuccess] = useState(false)
+
+  const handleExportFullBackup = async () => {
+    setExportingBackup(true)
+    setBackupSuccess(false)
+    try {
+      const [programs, transactions] = await Promise.all([getPrograms(), getTransactions()])
+
+      exportFullBackupToCsv(programs || [], transactions || [])
+
+      setBackupSuccess(true)
+      toast({
+        title: 'Backup exportado com sucesso!',
+        description: `Arquivo CSV gerado com ${programs.length} programa(s) e ${transactions.length} movimentação(ões).`,
+      })
+      setTimeout(() => setBackupSuccess(false), 3500)
+    } catch (err: unknown) {
+      toast({
+        title: 'Erro ao gerar backup',
+        description: err instanceof Error ? err.message : 'Falha ao buscar dados',
+        variant: 'destructive',
+      })
+    } finally {
+      setExportingBackup(false)
+    }
+  }
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -167,6 +196,44 @@ export default function Settings() {
           </CardContent>
         </Card>
       </div>
+
+      {/* BACKUP COMPLETO DA BASE */}
+      <Card className="border-border">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Database className="w-5 h-5 text-primary" /> Backup Completo da Base
+          </CardTitle>
+          <CardDescription>
+            Exporte todos os programas, dados de acesso, documentos e todas as movimentações
+            históricas em um único arquivo compatível com Excel (CSV PT-BR com ponto e vírgula e BOM
+            UTF-8).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            O backup completo é ideal para manter uma cópia de segurança física no seu computador ou
+            para alimentar planilhas externas. Ele inclui 100% dos dados cadastrados no banco de
+            dados, sem filtros aplicados.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={handleExportFullBackup} disabled={exportingBackup} className="gap-2">
+              {backupSuccess ? (
+                <>
+                  <Check className="w-4 h-4 text-emerald-300" /> Backup Gerado!
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  {exportingBackup ? 'Exportando base de dados...' : 'Exportar backup completo'}
+                </>
+              )}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Formato: CSV estruturado (Microsoft Excel UTF-8)
+            </span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* SEGURANÇA DAS CREDENCIAIS DOS PROGRAMAS */}
       <Card className="bg-slate-50 dark:bg-slate-900 border-border">

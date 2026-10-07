@@ -35,6 +35,169 @@ const TYPE_LABELS: Record<string, string> = {
  * - Separador ponto-e-vírgula (;) padrão das planilhas em português
  * - Colunas: data, programa, tipo de lançamento, milhas, crédito/débito, saldo acumulado, custo total do estoque, observações
  */
+/**
+ * Exporta um backup completo de todos os programas e todas as movimentações
+ * em uma estrutura tabular unificada e abrangente, compatível com Microsoft Excel (PT-BR).
+ */
+export function exportFullBackupToCsv(
+  programs: Program[],
+  transactions: Transaction[],
+  filenamePrefix = 'backup_completo_milhas',
+) {
+  const progMap = new Map<string, Program>()
+  programs.forEach((p) => progMap.set(p.id, p))
+
+  const lines: string[] = []
+
+  // SEÇÃO 1: PROGRAMAS DE MILHAS
+  lines.push(escapeCsvCell('=== PROGRAMAS DE MILHAS E PONTOS ==='))
+  const programHeaders = [
+    'Nome do Programa',
+    'Tipo',
+    'Titular',
+    'Saldo Atual',
+    'Custo Médio / 1k (R$)',
+    'Valor Total Estoque (R$)',
+    'Nº Fidelidade / Usuário',
+    'Validade das Milhas',
+    'Meta de Resgate (Descrição)',
+    'Milhas da Meta',
+    'Progresso Meta (%)',
+    'Doc Identidade / RG',
+    'Passaporte',
+    'Validade Passaporte',
+    'Visto Americano',
+    'Tipo Visto',
+    'Validade Visto',
+    'Alerta Personalizado',
+  ]
+  lines.push(programHeaders.map(escapeCsvCell).join(';'))
+
+  programs.forEach((p) => {
+    let expiryMilesStr = ''
+    try {
+      expiryMilesStr = p.miles_expiry_date
+        ? new Date(p.miles_expiry_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      expiryMilesStr = p.miles_expiry_date || ''
+    }
+
+    let passExpiryStr = ''
+    try {
+      passExpiryStr = p.passport_expiry
+        ? new Date(p.passport_expiry).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      passExpiryStr = p.passport_expiry || ''
+    }
+
+    let visaExpiryStr = ''
+    try {
+      visaExpiryStr = p.visa_expiry_date
+        ? new Date(p.visa_expiry_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      visaExpiryStr = p.visa_expiry_date || ''
+    }
+
+    const targetPct =
+      p.target_miles && p.target_miles > 0
+        ? ((p.balance / p.target_miles) * 100).toFixed(1).replace('.', ',') + '%'
+        : '—'
+
+    lines.push(
+      [
+        escapeCsvCell(p.name),
+        escapeCsvCell(p.type || 'aéreo'),
+        escapeCsvCell(p.holder_name || 'Rogério Romero'),
+        escapeCsvCell(formatNumberPtBr(p.balance || 0)),
+        escapeCsvCell(formatNumberPtBr(p.avg_cost || 0)),
+        escapeCsvCell(formatNumberPtBr(p.total_inventory_value || 0)),
+        escapeCsvCell(p.loyalty_number || ''),
+        escapeCsvCell(expiryMilesStr),
+        escapeCsvCell(p.target_description || ''),
+        escapeCsvCell(p.target_miles ? formatNumberPtBr(p.target_miles) : ''),
+        escapeCsvCell(targetPct),
+        escapeCsvCell(p.identity_doc || ''),
+        escapeCsvCell(p.passport_number || ''),
+        escapeCsvCell(passExpiryStr),
+        escapeCsvCell(p.visa_number || ''),
+        escapeCsvCell(p.visa_type || ''),
+        escapeCsvCell(visaExpiryStr),
+        escapeCsvCell(p.alert_message || ''),
+      ].join(';'),
+    )
+  })
+
+  // Linha em branco separadora
+  lines.push('')
+  lines.push('')
+
+  // SEÇÃO 2: HISTÓRICO DE MOVIMENTAÇÕES
+  lines.push(escapeCsvCell('=== HISTÓRICO DE MOVIMENTAÇÕES ==='))
+  const txHeaders = [
+    'Data',
+    'Programa',
+    'Titular',
+    'Tipo de Lançamento',
+    'Quantidade',
+    'Crédito/Débito',
+    'Saldo Acumulado',
+    'Custo Unitário 1k (R$)',
+    'Observações',
+  ]
+  lines.push(txHeaders.map(escapeCsvCell).join(';'))
+
+  // Ordenar transações por data decrescente
+  const sortedTxs = [...transactions].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  )
+
+  sortedTxs.forEach((tx) => {
+    let formattedDate = ''
+    try {
+      formattedDate = tx.date ? new Date(tx.date).toLocaleDateString('pt-BR') : ''
+    } catch {
+      formattedDate = tx.date || ''
+    }
+
+    const prog = tx.expand?.program_id || progMap.get(tx.program_id)
+    const progName = prog?.name || 'Desconhecido'
+    const holder = prog?.holder_name || 'Rogério Romero'
+    const typeLabel = TYPE_LABELS[tx.type] || tx.type || 'Outro'
+    const creditDebit = tx.is_credit ? 'Crédito' : 'Débito'
+
+    lines.push(
+      [
+        escapeCsvCell(formattedDate),
+        escapeCsvCell(progName),
+        escapeCsvCell(holder),
+        escapeCsvCell(typeLabel),
+        escapeCsvCell(formatNumberPtBr(tx.quantity || 0)),
+        escapeCsvCell(creditDebit),
+        escapeCsvCell(formatNumberPtBr(tx.balance_after || 0)),
+        escapeCsvCell(tx.unit_cost ? formatNumberPtBr(tx.unit_cost) : '—'),
+        escapeCsvCell(tx.notes || ''),
+      ].join(';'),
+    )
+  })
+
+  // BOM UTF-8 + linhas com \r\n
+  const csvContent = '\uFEFF' + lines.join('\r\n')
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.setAttribute('href', url)
+
+  const dateStamp = new Date().toISOString().split('T')[0]
+  link.setAttribute('download', `${filenamePrefix}_${dateStamp}.csv`)
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
 export function exportTransactionsToCsv(
   transactions: Transaction[],
   programsMap: Map<string, Program> | Record<string, Program>,

@@ -28,6 +28,9 @@ export interface Program {
   visa_country?: string
   // Validade de Milhas para alertas dinâmicos
   miles_expiry_date?: string
+  // Metas de Resgate
+  target_description?: string
+  target_miles?: number
 }
 
 export interface Transaction {
@@ -112,6 +115,8 @@ export interface ProgramInputData {
   visa_expiry_date?: string
   visa_country?: string
   miles_expiry_date?: string
+  target_description?: string
+  target_miles?: number
 }
 
 export const createProgram = async (data: ProgramInputData) => {
@@ -140,6 +145,8 @@ export const createProgram = async (data: ProgramInputData) => {
   if (data.visa_expiry_date) payload.visa_expiry_date = data.visa_expiry_date
   if (data.visa_country !== undefined) payload.visa_country = data.visa_country
   if (data.miles_expiry_date) payload.miles_expiry_date = data.miles_expiry_date
+  if (data.target_description !== undefined) payload.target_description = data.target_description
+  if (data.target_miles !== undefined) payload.target_miles = data.target_miles
 
   return pb.collection('programs').create(payload)
 }
@@ -166,6 +173,8 @@ export const updateProgram = async (id: string, data: Partial<ProgramInputData>)
   if (data.visa_country !== undefined) updateData.visa_country = data.visa_country
   if (data.miles_expiry_date !== undefined)
     updateData.miles_expiry_date = data.miles_expiry_date || null
+  if (data.target_description !== undefined) updateData.target_description = data.target_description
+  if (data.target_miles !== undefined) updateData.target_miles = data.target_miles
 
   return pb.collection('programs').update(id, updateData)
 }

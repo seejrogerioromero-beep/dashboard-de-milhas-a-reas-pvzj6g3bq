@@ -16,7 +16,9 @@ import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatCurrency, formatNumber } from '@/lib/format'
-import { Plus, Settings2, Users, User } from 'lucide-react'
+import { Plus, Settings2, Users, User, ArrowRightLeft } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import {
   Select,
   SelectContent,
@@ -94,6 +96,31 @@ export default function Index() {
   const totalMiles = filteredPrograms.reduce((a, p) => a + (p.balance || 0), 0)
   const totalValue = filteredPrograms.reduce((a, p) => a + (p.total_inventory_value || 0), 0)
   const globalAvgCost = totalMiles > 0 ? totalValue / (totalMiles / 1000) : 0
+
+  // Métricas agregadas por titular para a visão comparativa
+  const holderComparisonList = (() => {
+    const holders = distinctPersons.length > 0 ? distinctPersons : ['Rogério Romero']
+    const globalTotalMiles = programs.reduce((acc, p) => acc + (p.balance || 0), 0)
+
+    return holders.map((holder) => {
+      const holderProgs = programs.filter(
+        (p) => (p.holder_name || '').trim().toLowerCase() === holder.trim().toLowerCase(),
+      )
+      const miles = holderProgs.reduce((acc, p) => acc + (p.balance || 0), 0)
+      const value = holderProgs.reduce((acc, p) => acc + (p.total_inventory_value || 0), 0)
+      const avgCost = miles > 0 ? value / (miles / 1000) : 0
+      const sharePct = globalTotalMiles > 0 ? (miles / globalTotalMiles) * 100 : 0
+
+      return {
+        holder,
+        programsCount: holderProgs.length,
+        miles,
+        value,
+        avgCost,
+        sharePct,
+      }
+    })
+  })()
 
   const handleEditProgram = (p: Program) => {
     setEditProgram(p)
@@ -249,6 +276,120 @@ export default function Index() {
           </div>
         </div>
       </div>
+
+      {/* COMPARAÇÃO ENTRE TITULARES */}
+      <Card className="border-border bg-card">
+        <CardHeader className="pb-3 border-b">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <ArrowRightLeft className="w-4 h-4 text-primary" />
+                Comparação entre Titulares
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Visão lado a lado do saldo total de pontos, custo médio do milheiro e valor
+                patrimonial por titular.
+              </p>
+            </div>
+            {distinctPersons.length > 1 && (
+              <Badge variant="outline" className="text-xs w-fit">
+                {distinctPersons.length} Titulares Cadastrados
+              </Badge>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <div
+            className={`grid gap-4 ${
+              holderComparisonList.length === 1
+                ? 'grid-cols-1 md:grid-cols-1'
+                : holderComparisonList.length === 2
+                  ? 'grid-cols-1 md:grid-cols-2'
+                  : 'grid-cols-1 md:grid-cols-3'
+            }`}
+          >
+            {holderComparisonList.map((item) => (
+              <div
+                key={item.holder}
+                className={`p-4 rounded-xl border transition-all ${
+                  selectedPerson === item.holder
+                    ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                    : 'border-border/80 bg-slate-50/50 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <div className="flex items-center justify-between pb-3 border-b border-border/60">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                      {item.holder.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                        {item.holder}
+                        {selectedPerson === item.holder && (
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+                            Filtrado
+                          </Badge>
+                        )}
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        {item.programsCount} programa(s) cadastrado(s)
+                      </p>
+                    </div>
+                  </div>
+                  {holderComparisonList.length > 1 && (
+                    <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                      {item.sharePct.toFixed(1)}% do total
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 mt-3 pt-1">
+                  <div>
+                    <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
+                      Saldo Total
+                    </span>
+                    <span className="text-lg font-extrabold text-foreground tabular-nums">
+                      {formatNumber(item.miles)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground ml-1">pts</span>
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
+                      Custo Médio / 1k
+                    </span>
+                    <span className="text-lg font-extrabold text-foreground tabular-nums">
+                      {formatCurrency(item.avgCost)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Valor do Patrimônio:</span>
+                  <span className="font-semibold text-foreground tabular-nums">
+                    {formatCurrency(item.value)}
+                  </span>
+                </div>
+
+                {holderComparisonList.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full mt-3 h-7 text-xs font-medium"
+                    onClick={() =>
+                      setSelectedPerson(selectedPerson === item.holder ? 'all' : item.holder)
+                    }
+                  >
+                    {selectedPerson === item.holder
+                      ? 'Ver Consolidado Geral'
+                      : `Filtrar apenas ${item.holder.split(' ')[0]}`}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <div>
         <h3 className="text-xl font-bold mb-4">
