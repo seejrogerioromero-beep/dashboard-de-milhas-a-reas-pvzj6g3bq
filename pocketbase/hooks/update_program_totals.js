@@ -12,16 +12,19 @@ onRecordAfterCreateSuccess(function (e) {
     for (var i = 0; i < txs.length; i++) {
       var qty = txs[i].getInt('quantity')
       var isCredit = txs[i].getBool('is_credit')
-      var uc = txs[i].getFloat('unit_cost') || 0
+      var uc = txs[i].getFloat('unit_cost') || 0 // R$ por milheiro (R$ / 1.000 milhas)
       if (isCredit) {
         balance += qty
         creditQty += qty
-        creditCost += qty * uc
+        // Custo do lote: (quantidade / 1000) * custo do milheiro
+        creditCost += (qty / 1000) * uc
       } else {
         balance -= qty
       }
     }
+    // Custo médio ponderado por milheiro: custo total investido / (total milhas creditadas / 1000)
     var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+    // Custo total do estoque: (saldo atual / 1000) * custo médio do milheiro
     var inv = (balance / 1000) * avg
     var prog = $app.findRecordById('programs', pid)
     prog.set('balance', balance)
@@ -56,11 +59,11 @@ onRecordAfterUpdateSuccess(function (e) {
       for (var i = 0; i < txs.length; i++) {
         var qty = txs[i].getInt('quantity')
         var isCredit = txs[i].getBool('is_credit')
-        var uc = txs[i].getFloat('unit_cost') || 0
+        var uc = txs[i].getFloat('unit_cost') || 0 // R$ por milheiro
         if (isCredit) {
           balance += qty
           creditQty += qty
-          creditCost += qty * uc
+          creditCost += (qty / 1000) * uc
         } else {
           balance -= qty
         }
@@ -93,11 +96,11 @@ onRecordAfterDeleteSuccess(function (e) {
     for (var i = 0; i < txs.length; i++) {
       var qty = txs[i].getInt('quantity')
       var isCredit = txs[i].getBool('is_credit')
-      var uc = txs[i].getFloat('unit_cost') || 0
+      var uc = txs[i].getFloat('unit_cost') || 0 // R$ por milheiro
       if (isCredit) {
         balance += qty
         creditQty += qty
-        creditCost += qty * uc
+        creditCost += (qty / 1000) * uc
       } else {
         balance -= qty
       }

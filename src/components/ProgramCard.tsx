@@ -24,7 +24,9 @@ export function ProgramCard({ program, className }: { program: Program; classNam
             </div>
             <div>
               <h3 className="font-semibold text-slate-900">{program.name}</h3>
-              <p className="text-sm text-slate-500">Milheiro: {formatCurrency(program.avg_cost)}</p>
+              <p className="text-sm text-slate-500">
+                R$ / milheiro: {formatCurrency(program.avg_cost)}
+              </p>
             </div>
           </div>
           {hasAlert && (
@@ -46,7 +48,7 @@ export function ProgramCard({ program, className }: { program: Program; classNam
             </p>
           </div>
           <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-500">Valor Estoque</span>
+            <span className="text-slate-500">Custo Total do Estoque</span>
             <span className="font-medium text-slate-700">
               {formatCurrency(program.total_inventory_value)}
             </span>

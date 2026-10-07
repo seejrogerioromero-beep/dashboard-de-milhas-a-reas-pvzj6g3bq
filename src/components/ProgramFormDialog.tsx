@@ -49,6 +49,7 @@ export function ProgramFormDialog({
   const [targetMiles, setTargetMiles] = useState('')
 
   // Login e Credenciais
+  const [loginUrl, setLoginUrl] = useState('')
   const [loyaltyNumber, setLoyaltyNumber] = useState('')
   const [rawPassword, setRawPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -85,6 +86,7 @@ export function ProgramFormDialog({
       setTargetDescription(program?.target_description || '')
       setTargetMiles(program?.target_miles ? String(program.target_miles) : '')
 
+      setLoginUrl(program?.login_url || '')
       setLoyaltyNumber(program?.loyalty_number || '')
       setShowPassword(false)
 
@@ -137,6 +139,7 @@ export function ProgramFormDialog({
         type,
         alert_message: alertMessage,
         miles_expiry_date: milesExpiryDate ? new Date(milesExpiryDate).toISOString() : '',
+        login_url: loginUrl.trim(),
         loyalty_number: loyaltyNumber.trim(),
         encrypted_password: encryptedPassword,
         holder_name: holderName.trim(),
@@ -327,8 +330,24 @@ export function ProgramFormDialog({
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
               <div>
                 <strong>Segurança de Credenciais:</strong> A senha é salva com criptografia AES-GCM
-                de 256 bits antes de ir para o banco. Nunca fica em texto puro.
+                de 256 bits antes de ir para o banco. Nunca fica em texto puro. O link direto abre o
+                portal oficial do programa em uma nova janela.
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="prog-login-url">Link Direto para o Login do Programa</Label>
+              <Input
+                id="prog-login-url"
+                type="url"
+                value={loginUrl}
+                onChange={(e) => setLoginUrl(e.target.value)}
+                placeholder="Ex: https://www.latampass.latam.com/ ou https://www.smiles.com.br/login"
+              />
+              <p className="text-xs text-muted-foreground">
+                Permite abrir a página oficial de login do programa em outra aba diretamente pelos
+                cards do dashboard.
+              </p>
             </div>
 
             <div className="space-y-2">

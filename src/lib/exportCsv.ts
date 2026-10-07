@@ -241,10 +241,11 @@ export function exportTransactionsToCsv(
     // Saldo acumulado
     const balanceAfter = formatNumberPtBr(tx.balance_after || 0)
 
-    // Custo total do estoque: se o programa tiver custo médio ou unit_cost da movimentação
+    // Custo total do estoque: (saldo pós-movimentação / 1000) * custo unitário do milheiro
+    const costPerThousand = tx.unit_cost > 0 ? tx.unit_cost : program?.avg_cost || 0
     const inventoryValue =
-      tx.unit_cost && tx.balance_after
-        ? (tx.balance_after / 1000) * tx.unit_cost
+      costPerThousand > 0 && tx.balance_after
+        ? (tx.balance_after / 1000) * costPerThousand
         : program?.total_inventory_value || 0
     const costFormatted = formatNumberPtBr(inventoryValue)
 

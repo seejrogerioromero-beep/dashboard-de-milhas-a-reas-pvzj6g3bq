@@ -11,6 +11,7 @@ import {
 import DashboardCards from '@/components/DashboardCards'
 import DashboardTable from '@/components/DashboardTable'
 import DashboardCharts from '@/components/DashboardCharts'
+import { UpcomingExpirationsPanel } from '@/components/UpcomingExpirationsPanel'
 import { ProgramFormDialog } from '@/components/ProgramFormDialog'
 import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
@@ -274,8 +275,15 @@ export default function Index() {
             {formatCurrency(globalAvgCost)}{' '}
             <span className="text-lg md:text-xl font-normal text-muted-foreground">/ milheiro</span>
           </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Valor consolidado do estoque:{' '}
+            <strong className="text-foreground">{formatCurrency(totalValue)}</strong>
+          </p>
         </div>
       </div>
+
+      {/* PAINEL PRÓXIMOS VENCIMENTOS EM DESTAQUE */}
+      <UpcomingExpirationsPanel programs={filteredPrograms} selectedPerson={selectedPerson} />
 
       {/* COMPARAÇÃO ENTRE TITULARES */}
       <Card className="border-border bg-card">
@@ -356,7 +364,7 @@ export default function Index() {
 
                   <div>
                     <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
-                      Custo Médio / 1k
+                      Custo Médio (R$ / milheiro)
                     </span>
                     <span className="text-lg font-extrabold text-foreground tabular-nums">
                       {formatCurrency(item.avgCost)}
@@ -365,7 +373,7 @@ export default function Index() {
                 </div>
 
                 <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Valor do Patrimônio:</span>
+                  <span>Custo total do estoque:</span>
                   <span className="font-semibold text-foreground tabular-nums">
                     {formatCurrency(item.value)}
                   </span>

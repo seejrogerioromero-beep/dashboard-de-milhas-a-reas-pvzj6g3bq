@@ -170,14 +170,14 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
     <Card className="bg-white border-slate-200">
       <CardHeader>
         <CardTitle className="text-base font-semibold text-slate-900">
-          Custo Médio por Programa
+          Custo Médio por Programa (R$ / milheiro)
         </CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer
           config={{
             cost: {
-              label: 'Custo por 1k',
+              label: 'R$ / milheiro',
               color: 'hsl(var(--primary))',
             },
           }}

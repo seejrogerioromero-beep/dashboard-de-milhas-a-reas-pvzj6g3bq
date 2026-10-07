@@ -240,6 +240,7 @@ export default function DashboardTable({
               <TableHead>Tipo</TableHead>
               <TableHead className="text-right">Qtd.</TableHead>
               <TableHead className="text-right">Saldo Final</TableHead>
+              <TableHead className="text-right">Custo Total do Estoque</TableHead>
               {hasActions && <TableHead className="pr-6 w-12" />}
             </TableRow>
           </TableHeader>
@@ -247,7 +248,7 @@ export default function DashboardTable({
             {filteredTransactions.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasActions ? 6 : 5}
+                  colSpan={hasActions ? 7 : 6}
                   className="text-center h-24 text-muted-foreground"
                 >
                   {hasActiveFilters
@@ -280,8 +281,19 @@ export default function DashboardTable({
                     {t.is_credit ? '+' : '-'}
                     {formatNumber(t.quantity)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums pr-6 text-muted-foreground text-xs">
+                  <TableCell className="text-right tabular-nums text-muted-foreground text-xs font-medium">
                     {formatNumber(t.balance_after)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
+                    {(() => {
+                      const prog =
+                        t.expand?.program_id || (programs || []).find((p) => p.id === t.program_id)
+                      const costPerThousand = t.unit_cost > 0 ? t.unit_cost : prog?.avg_cost || 0
+                      const totalInv = (t.balance_after / 1000) * costPerThousand
+                      return totalInv > 0
+                        ? `R$ ${totalInv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : '—'
+                    })()}
                   </TableCell>
                   {hasActions && (
                     <TableCell className="pr-6">

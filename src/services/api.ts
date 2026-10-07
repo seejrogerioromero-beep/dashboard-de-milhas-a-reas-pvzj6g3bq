@@ -13,6 +13,7 @@ export interface Program {
   created: string
   updated: string
   // Novos campos: Credenciais e Login
+  login_url?: string
   loyalty_number?: string
   encrypted_password?: string
   // Detalhes Pessoais do Titular
@@ -103,6 +104,7 @@ export interface ProgramInputData {
   balance?: number
   avg_cost?: number
   alert_message?: string
+  login_url?: string
   loyalty_number?: string
   encrypted_password?: string
   holder_name?: string
@@ -133,6 +135,7 @@ export const createProgram = async (data: ProgramInputData) => {
     user_id: pb.authStore.record?.id,
   }
 
+  if (data.login_url !== undefined) payload.login_url = data.login_url
   if (data.loyalty_number !== undefined) payload.loyalty_number = data.loyalty_number
   if (data.encrypted_password !== undefined) payload.encrypted_password = data.encrypted_password
   if (data.holder_name !== undefined) payload.holder_name = data.holder_name
@@ -159,6 +162,7 @@ export const updateProgram = async (id: string, data: Partial<ProgramInputData>)
   }
   if (data.type !== undefined) updateData.type = data.type
   if (data.alert_message !== undefined) updateData.alert_message = data.alert_message
+  if (data.login_url !== undefined) updateData.login_url = data.login_url
   if (data.loyalty_number !== undefined) updateData.loyalty_number = data.loyalty_number
   if (data.encrypted_password !== undefined) updateData.encrypted_password = data.encrypted_password
   if (data.holder_name !== undefined) updateData.holder_name = data.holder_name

@@ -61,6 +61,7 @@ import {
   AlertTriangle,
   MoreVertical,
   Target,
+  ExternalLink,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -275,6 +276,24 @@ export default function ProgramDetail() {
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          {program.login_url && (
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="flex-1 sm:flex-initial text-primary border-primary/30 hover:bg-primary/10 gap-1.5"
+            >
+              <a
+                href={program.login_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Abrir página de login do ${program.name} em outra janela`}
+              >
+                <span>Abrir login</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -337,17 +356,17 @@ export default function ProgramDetail() {
 
         <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Custo Médio do Milheiro
+            Custo Médio (R$ / milheiro)
           </span>
           <div className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums text-foreground">
             {formatCurrency(program.avg_cost)}
-            <span className="text-sm font-normal text-muted-foreground ml-1.5">/ 1.000 pts</span>
+            <span className="text-sm font-normal text-muted-foreground ml-1.5">/ 1.000 milhas</span>
           </div>
         </div>
 
         <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Valor Total do Estoque
+            Custo Total do Estoque
           </span>
           <div className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums text-foreground">
             {formatCurrency(program.total_inventory_value)}
@@ -483,12 +502,40 @@ export default function ProgramDetail() {
         {/* Card: Acesso e Credenciais */}
         <Card className="shadow-subtle">
           <CardHeader className="pb-3 border-b">
-            <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Shield className="w-4 h-4 text-primary" />
-              Credenciais & Login
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Shield className="w-4 h-4 text-primary" />
+                Credenciais & Login
+              </CardTitle>
+              {program.login_url && (
+                <a
+                  href={program.login_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline inline-flex items-center gap-1 text-xs font-medium"
+                >
+                  <span>Acessar portal</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-sm">
+            {program.login_url && (
+              <div className="flex justify-between items-center py-1 border-b border-border/50">
+                <span className="text-muted-foreground text-xs">Página de Login:</span>
+                <a
+                  href={program.login_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-1 truncate max-w-[220px]"
+                  title={program.login_url}
+                >
+                  <span className="truncate">{program.login_url}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              </div>
+            )}
             <div className="flex justify-between items-center py-1 border-b border-border/50">
               <span className="text-muted-foreground text-xs">Número Fidelidade:</span>
               <span className="font-mono font-medium text-foreground">
@@ -611,8 +658,9 @@ export default function ProgramDetail() {
                 <TableHead className="pl-6">Data</TableHead>
                 <TableHead>Tipo</TableHead>
                 <TableHead className="text-right">Qtd.</TableHead>
-                <TableHead className="text-right">Custo 1k</TableHead>
+                <TableHead className="text-right">R$ / Milheiro</TableHead>
                 <TableHead className="text-right">Saldo Acumulado</TableHead>
+                <TableHead className="text-right">Custo Total do Estoque</TableHead>
                 <TableHead>Observações</TableHead>
                 <TableHead className="pr-6 w-12" />
               </TableRow>
@@ -620,7 +668,7 @@ export default function ProgramDetail() {
             <TableBody>
               {transactions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
                     Nenhuma movimentação registrada para este programa.
                   </TableCell>
                 </TableRow>
@@ -651,6 +699,13 @@ export default function ProgramDetail() {
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-xs font-medium text-foreground">
                       {formatNumber(tx.balance_after)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
+                      {formatCurrency(
+                        tx.unit_cost > 0
+                          ? (tx.balance_after / 1000) * tx.unit_cost
+                          : (tx.balance_after / 1000) * (program.avg_cost || 0),
+                      )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
                       {tx.notes || '—'}

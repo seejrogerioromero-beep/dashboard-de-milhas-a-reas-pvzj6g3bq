@@ -199,6 +199,18 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                     <DropdownMenuItem onClick={() => navigate(`/programas/${p.id}`)}>
                       <ExternalLink className="w-4 h-4 mr-2" /> Ver Detalhes & Histórico
                     </DropdownMenuItem>
+                    {p.login_url && (
+                      <DropdownMenuItem asChild>
+                        <a
+                          href={p.login_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center cursor-pointer"
+                        >
+                          <ExternalLink className="w-4 h-4 mr-2 text-primary" /> Abrir Login
+                        </a>
+                      </DropdownMenuItem>
+                    )}
                     {onEdit && (
                       <DropdownMenuItem onClick={() => onEdit(p)}>
                         <Pencil className="w-4 h-4 mr-2" /> Editar / Configurar
@@ -229,7 +241,7 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                 <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
-                      Custo Médio (1k)
+                      Custo Médio (R$ / milheiro)
                     </span>
                     <span className="font-semibold text-foreground">
                       {formatCurrency(p.avg_cost)}
@@ -237,7 +249,7 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                   </div>
                   <div>
                     <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
-                      Valor Estoque
+                      Custo Total do Estoque
                     </span>
                     <span className="font-semibold text-foreground">
                       {formatCurrency(p.total_inventory_value)}
@@ -320,30 +332,66 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
 
               {/* DETALHES EXPANSÍVEIS (Login protegido, Titular, Passaporte, Visto) */}
               <div className="mt-4 pt-3 border-t border-border">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => toggleExpand(p.id)}
-                  className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-between h-8 px-2"
-                >
-                  <span className="flex items-center gap-1.5 font-medium">
-                    <Shield className="w-3.5 h-3.5" />
-                    {hasDetails ? 'Dados de Acesso & Documentos' : 'Adicionar Dados de Acesso'}
-                  </span>
-                  {isExpanded ? (
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => toggleExpand(p.id)}
+                    className="flex-1 text-xs text-muted-foreground hover:text-foreground flex items-center justify-between h-8 px-2"
+                  >
+                    <span className="flex items-center gap-1.5 font-medium truncate">
+                      <Shield className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {hasDetails ? 'Dados de Acesso & Documentos' : 'Adicionar Dados de Acesso'}
+                      </span>
+                    </span>
+                    {isExpanded ? (
+                      <ChevronUp className="w-3.5 h-3.5 shrink-0 ml-1" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 shrink-0 ml-1" />
+                    )}
+                  </Button>
+
+                  {p.login_url && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      asChild
+                      className="h-8 px-2.5 text-xs text-primary border-primary/30 hover:bg-primary/10 gap-1 shrink-0"
+                    >
+                      <a
+                        href={p.login_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Abrir página de login do ${p.name} em outra janela`}
+                      >
+                        <span>Abrir login</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </Button>
                   )}
-                </Button>
+                </div>
 
                 {isExpanded && (
                   <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border text-xs space-y-2.5 animate-in fade-in duration-200">
                     {/* Login & Senha Criptografada */}
-                    <div className="space-y-1">
-                      <span className="font-semibold text-foreground flex items-center gap-1">
-                        <User className="w-3 h-3 text-primary" /> Login & Fidelidade
-                      </span>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground flex items-center gap-1">
+                          <User className="w-3 h-3 text-primary" /> Login & Fidelidade
+                        </span>
+                        {p.login_url && (
+                          <a
+                            href={p.login_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline inline-flex items-center gap-1 text-[11px] font-medium"
+                          >
+                            <span>Ir para o site</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                       <div className="grid grid-cols-2 gap-2 text-muted-foreground">
                         <div>
                           Nº Fidelidade:
@@ -379,6 +427,11 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                           </div>
                         </div>
                       </div>
+                      {p.login_url && (
+                        <div className="pt-1 text-[11px] text-muted-foreground truncate">
+                          URL: <span className="text-foreground font-mono">{p.login_url}</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Titular e Passaporte */}

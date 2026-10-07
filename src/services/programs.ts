@@ -8,6 +8,10 @@ export interface Program {
   avg_cost: number
   total_inventory_value: number
   alert_message: string
+  login_url?: string
+  loyalty_number?: string
+  encrypted_password?: string
+  holder_name?: string
   user_id: string
   created: string
   updated: string
