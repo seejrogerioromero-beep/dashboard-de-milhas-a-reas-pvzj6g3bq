@@ -1,3 +1,5 @@
+// pocketbase/hooks/update_program_totals.js
+
 onRecordAfterCreateSuccess(function (e) {
   var pid = e.record.getString('program_id')
   if (!pid) {
@@ -5,6 +7,22 @@ onRecordAfterCreateSuccess(function (e) {
     return
   }
   try {
+    var officialCosts = {
+      livelo: 19.69,
+      esfera: 11.52,
+      smiles: 14.81,
+      'latam-pass': 22.58,
+      'tudo-azul': 8.97,
+      'tap-miles-go': 29.52,
+      aadvantage: 37.32,
+      'iberia-plus': 47.01,
+      interloop: 1.42,
+      british: 70.0,
+      'all-accor': 86.29,
+    }
+
+    var prog = $app.findRecordById('programs', pid)
+    var progSlug = prog.getString('slug')
     var txs = $app.findRecordsByFilter('transactions', "program_id = '" + pid + "'", 'date', 500, 0)
     var balance = 0,
       creditQty = 0,
@@ -16,17 +34,21 @@ onRecordAfterCreateSuccess(function (e) {
       if (isCredit) {
         balance += qty
         creditQty += qty
-        // Custo do lote: (quantidade / 1000) * custo do milheiro
         creditCost += (qty / 1000) * uc
       } else {
         balance -= qty
       }
     }
-    // Custo médio ponderado por milheiro: custo total investido / (total milhas creditadas / 1000)
-    var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
-    // Custo total do estoque: (saldo atual / 1000) * custo médio do milheiro
+
+    var officialCost = officialCosts[progSlug]
+    var avg =
+      officialCost !== undefined
+        ? officialCost
+        : creditQty > 0
+          ? creditCost / (creditQty / 1000)
+          : 0
     var inv = (balance / 1000) * avg
-    var prog = $app.findRecordById('programs', pid)
+
     prog.set('balance', balance)
     prog.set('avg_cost', avg)
     prog.set('total_inventory_value', inv)
@@ -46,6 +68,22 @@ onRecordAfterUpdateSuccess(function (e) {
   for (var p = 0; p < pids.length; p++) {
     var pid = pids[p]
     try {
+      var officialCosts = {
+        livelo: 19.69,
+        esfera: 11.52,
+        smiles: 14.81,
+        'latam-pass': 22.58,
+        'tudo-azul': 8.97,
+        'tap-miles-go': 29.52,
+        aadvantage: 37.32,
+        'iberia-plus': 47.01,
+        interloop: 1.42,
+        british: 70.0,
+        'all-accor': 86.29,
+      }
+
+      var prog = $app.findRecordById('programs', pid)
+      var progSlug = prog.getString('slug')
       var txs = $app.findRecordsByFilter(
         'transactions',
         "program_id = '" + pid + "'",
@@ -68,9 +106,16 @@ onRecordAfterUpdateSuccess(function (e) {
           balance -= qty
         }
       }
-      var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+
+      var officialCost = officialCosts[progSlug]
+      var avg =
+        officialCost !== undefined
+          ? officialCost
+          : creditQty > 0
+            ? creditCost / (creditQty / 1000)
+            : 0
       var inv = (balance / 1000) * avg
-      var prog = $app.findRecordById('programs', pid)
+
       prog.set('balance', balance)
       prog.set('avg_cost', avg)
       prog.set('total_inventory_value', inv)
@@ -89,6 +134,22 @@ onRecordAfterDeleteSuccess(function (e) {
     return
   }
   try {
+    var officialCosts = {
+      livelo: 19.69,
+      esfera: 11.52,
+      smiles: 14.81,
+      'latam-pass': 22.58,
+      'tudo-azul': 8.97,
+      'tap-miles-go': 29.52,
+      aadvantage: 37.32,
+      'iberia-plus': 47.01,
+      interloop: 1.42,
+      british: 70.0,
+      'all-accor': 86.29,
+    }
+
+    var prog = $app.findRecordById('programs', pid)
+    var progSlug = prog.getString('slug')
     var txs = $app.findRecordsByFilter('transactions', "program_id = '" + pid + "'", 'date', 500, 0)
     var balance = 0,
       creditQty = 0,
@@ -105,9 +166,16 @@ onRecordAfterDeleteSuccess(function (e) {
         balance -= qty
       }
     }
-    var avg = creditQty > 0 ? creditCost / (creditQty / 1000) : 0
+
+    var officialCost = officialCosts[progSlug]
+    var avg =
+      officialCost !== undefined
+        ? officialCost
+        : creditQty > 0
+          ? creditCost / (creditQty / 1000)
+          : 0
     var inv = (balance / 1000) * avg
-    var prog = $app.findRecordById('programs', pid)
+
     prog.set('balance', balance)
     prog.set('avg_cost', avg)
     prog.set('total_inventory_value', inv)

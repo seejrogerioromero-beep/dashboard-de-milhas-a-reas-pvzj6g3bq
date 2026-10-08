@@ -267,7 +267,7 @@ export function ProgramFormDialog({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="prog-expiry">Data de Vencimento das Milhas</Label>
+                <Label htmlFor="prog-expiry">Data de Vencimento das Milhas (Opcional)</Label>
                 <Input
                   id="prog-expiry"
                   type="date"
@@ -275,16 +275,16 @@ export function ProgramFormDialog({
                   onChange={(e) => setMilesExpiryDate(e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Gera alertas automáticos nos cards quando o vencimento estiver próximo.
+                  Preenchimento manual opcional para acompanhamento da validade.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prog-alert">Mensagem de Alerta Personalizada (Opcional)</Label>
+                <Label htmlFor="prog-alert">Mensagem de Observação / Alerta (Opcional)</Label>
                 <Input
                   id="prog-alert"
                   value={alertMessage}
                   onChange={(e) => setAlertMessage(e.target.value)}
-                  placeholder="Ex: Clube vence em 10 dias"
+                  placeholder="Ex: Anotação opcional sobre a conta"
                 />
               </div>
             </div>

@@ -5,7 +5,6 @@ import { formatCurrency, formatNumber } from '@/lib/format'
 import { decryptSensitiveText } from '@/lib/crypto'
 import { useCostScenario } from '@/hooks/use-cost-scenario'
 import {
-  AlertTriangle,
   Plane,
   MoreVertical,
   Pencil,
@@ -37,62 +36,6 @@ interface DashboardCardsProps {
   programs?: Program[] | null
   onEdit?: (program: Program) => void
   onDelete?: (program: Program) => void
-}
-
-interface ExpiryStatus {
-  status: 'expired' | 'urgent' | 'warning' | 'ok' | 'none'
-  message: string
-  daysLeft?: number
-}
-
-function getExpiryStatus(dateStr?: string, customAlert?: string): ExpiryStatus {
-  if (!dateStr) {
-    if (customAlert) {
-      return { status: 'warning', message: customAlert }
-    }
-    return { status: 'none', message: '' }
-  }
-
-  const expDate = new Date(dateStr)
-  if (isNaN(expDate.getTime())) {
-    return customAlert
-      ? { status: 'warning', message: customAlert }
-      : { status: 'none', message: '' }
-  }
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const diffTime = expDate.getTime() - today.getTime()
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-  if (diffDays < 0) {
-    return {
-      status: 'expired',
-      message: `Milhas vencidas há ${Math.abs(diffDays)} dia(s)!`,
-      daysLeft: diffDays,
-    }
-  }
-  if (diffDays <= 30) {
-    return {
-      status: 'urgent',
-      message: `Vence em ${diffDays} dia(s) (${expDate.toLocaleDateString('pt-BR')})`,
-      daysLeft: diffDays,
-    }
-  }
-  if (diffDays <= 180) {
-    const months = Math.ceil(diffDays / 30)
-    return {
-      status: 'warning',
-      message: `Vence em ~${months} mês(es) (${expDate.toLocaleDateString('pt-BR')})`,
-      daysLeft: diffDays,
-    }
-  }
-
-  return {
-    status: 'ok',
-    message: `Vence em ${expDate.toLocaleDateString('pt-BR')}`,
-    daysLeft: diffDays,
-  }
 }
 
 export default function DashboardCards({ programs, onEdit, onDelete }: DashboardCardsProps) {
@@ -143,7 +86,6 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 xl:gap-6">
       {safePrograms.map((p) => {
-        const expiry = getExpiryStatus(p.miles_expiry_date, p.alert_message)
         const isExpanded = expandedId === p.id
         const isPasswordRevealed = !!revealedPasswords[p.id]
 
@@ -158,21 +100,8 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
         return (
           <Card
             key={p.id}
-            className={`group transition-all duration-200 bg-surface border-border overflow-hidden relative flex flex-col ${
-              expiry.status === 'urgent' || expiry.status === 'expired'
-                ? 'border-rose-400 dark:border-rose-800'
-                : expiry.status === 'warning'
-                  ? 'border-amber-400 dark:border-amber-700'
-                  : ''
-            }`}
+            className="group transition-all duration-200 bg-surface border-border overflow-hidden relative flex flex-col"
           >
-            {/* Faixa superior de destaque de vencimento */}
-            {expiry.status === 'expired' && (
-              <div className="h-1.5 w-full bg-rose-600 animate-pulse" />
-            )}
-            {expiry.status === 'urgent' && <div className="h-1.5 w-full bg-rose-500" />}
-            {expiry.status === 'warning' && <div className="h-1.5 w-full bg-amber-500" />}
-
             <CardHeader className="flex flex-row items-center justify-between pb-2 bg-slate-50/50 dark:bg-slate-900/50 border-b">
               <CardTitle
                 onClick={() => navigate(`/programas/${p.id}`)}
@@ -330,22 +259,15 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                   </div>
                 )}
 
-                {/* ALERTA DE VENCIMENTO DINÂMICO */}
-                {expiry.status !== 'none' && (
-                  <div className="mt-4">
-                    <Badge
-                      variant="outline"
-                      className={`w-full justify-start py-1.5 font-normal text-xs ${
-                        expiry.status === 'urgent' || expiry.status === 'expired'
-                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border-rose-300 dark:border-rose-800'
-                          : expiry.status === 'warning'
-                            ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                            : 'bg-slate-50 text-slate-700 dark:bg-slate-900 border-slate-200'
-                      }`}
-                    >
-                      <AlertTriangle className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-                      <span className="truncate">{expiry.message}</span>
-                    </Badge>
+                {/* Validade informada manualmente (exibição discreta) */}
+                {Boolean(p.miles_expiry_date) && (
+                  <div className="mt-3 pt-2 text-[11px] text-muted-foreground flex items-center justify-between border-t border-border/50">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-muted-foreground" /> Validade:
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {new Date(p.miles_expiry_date as string).toLocaleDateString('pt-BR')}
+                    </span>
                   </div>
                 )}
               </div>

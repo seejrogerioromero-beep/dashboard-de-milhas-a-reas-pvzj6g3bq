@@ -11,7 +11,6 @@ import {
 import DashboardCards from '@/components/DashboardCards'
 import DashboardTable from '@/components/DashboardTable'
 import DashboardCharts from '@/components/DashboardCharts'
-import { UpcomingExpirationsPanel } from '@/components/UpcomingExpirationsPanel'
 import { ProgramFormDialog } from '@/components/ProgramFormDialog'
 import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
@@ -309,9 +308,6 @@ export default function Index() {
           </p>
         </div>
       </div>
-
-      {/* PAINEL PRÓXIMOS VENCIMENTOS EM DESTAQUE */}
-      <UpcomingExpirationsPanel programs={filteredPrograms} selectedPerson={selectedPerson} />
 
       {/* COMPARAÇÃO ENTRE TITULARES */}
       <Card className="border-border bg-card">
