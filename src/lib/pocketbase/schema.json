@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-08T00:52:30.715Z",
+  "generatedAt": "2026-10-12T12:57:00.155Z",
   "collections": [
     {
       "name": "users",
@@ -208,6 +208,18 @@
           "type": "url",
           "required": false,
           "system": false
+        },
+        {
+          "name": "login_url",
+          "type": "url",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "sort_order",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_programs_slug ON programs (slug, user_id)"]
@@ -282,6 +294,12 @@
           "autodateTriggers": ["onCreate", "onUpdate"]
         },
         {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
           "name": "type",
           "type": "select",
           "required": true,
@@ -293,15 +311,22 @@
             "cartao",
             "resgate",
             "reembolso",
-            "nomad",
+            "compra_milhas",
             "outro"
           ]
         },
         {
-          "name": "notes",
+          "name": "rules",
           "type": "text",
           "required": false,
           "system": false
+        },
+        {
+          "name": "payment_method",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["cartao_credito", "debito_conta", "sem_custo", "outro"]
         }
       ],
       "indexes": ["CREATE INDEX idx_transactions_date ON transactions (date)"]

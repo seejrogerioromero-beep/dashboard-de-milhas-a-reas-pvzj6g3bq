@@ -75,7 +75,15 @@ const TYPE_MAP: Record<string, string> = {
   cartao: 'Cartão',
   resgate: 'Resgate',
   reembolso: 'Reembolso',
-  nomad: 'Nomad',
+  compra_milhas: 'Compra de milhas',
+  nomad: 'Compra de milhas',
+  outro: 'Outro',
+}
+
+const PAYMENT_MAP: Record<string, string> = {
+  cartao_credito: 'Cartão de crédito',
+  debito_conta: 'Débito em conta',
+  sem_custo: 'Sem custo',
   outro: 'Outro',
 }
 
@@ -685,9 +693,11 @@ export default function ProgramDetail() {
                 <TableHead className="pl-6">Data</TableHead>
                 <TableHead>Tipo</TableHead>
                 <TableHead className="text-right">Qtd.</TableHead>
+                <TableHead>Pagamento</TableHead>
                 <TableHead className="text-right">R$ / Milheiro</TableHead>
                 <TableHead className="text-right">Saldo Acumulado</TableHead>
                 <TableHead className="text-right">Custo Total do Estoque</TableHead>
+                <TableHead>Regras & Validade</TableHead>
                 <TableHead>Observações</TableHead>
                 <TableHead className="pr-6 w-12" />
               </TableRow>
@@ -695,7 +705,7 @@ export default function ProgramDetail() {
             <TableBody>
               {transactions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center h-24 text-muted-foreground">
+                  <TableCell colSpan={10} className="text-center h-24 text-muted-foreground">
                     Nenhuma movimentação registrada para este programa.
                   </TableCell>
                 </TableRow>
@@ -720,6 +730,15 @@ export default function ProgramDetail() {
                     >
                       {tx.is_credit ? '+' : '-'}
                       {formatNumber(tx.quantity)}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                      {tx.payment_method ? (
+                        <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">
+                          {PAYMENT_MAP[tx.payment_method] || tx.payment_method}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-xs text-muted-foreground">
                       {tx.unit_cost > 0 ? formatCurrency(tx.unit_cost) : '—'}
@@ -748,7 +767,22 @@ export default function ProgramDetail() {
                         )
                       })()}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
+                    <TableCell
+                      className="text-xs text-muted-foreground max-w-xs truncate"
+                      title={tx.rules || ''}
+                    >
+                      {tx.rules ? (
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">
+                          {tx.rules}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                    <TableCell
+                      className="text-xs text-muted-foreground max-w-xs truncate"
+                      title={tx.notes || ''}
+                    >
                       {tx.notes || '—'}
                     </TableCell>
                     <TableCell className="pr-6">

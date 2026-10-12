@@ -32,6 +32,7 @@ export interface Program {
   // Metas de Resgate
   target_description?: string
   target_miles?: number
+  sort_order?: number
 }
 
 export interface Transaction {
@@ -45,6 +46,8 @@ export interface Transaction {
   balance_after: number
   unit_cost: number
   notes: string
+  rules?: string
+  payment_method?: string
   created: string
   updated: string
   expand?: {
@@ -60,9 +63,23 @@ export const TRANSACTION_TYPES = [
   'cartao',
   'resgate',
   'reembolso',
-  'nomad',
+  'compra_milhas',
   'outro',
 ] as const
+
+export const PAYMENT_METHODS = [
+  { value: 'cartao_credito', label: 'Cartão de crédito' },
+  { value: 'debito_conta', label: 'Débito em conta' },
+  { value: 'sem_custo', label: 'Sem custo' },
+  { value: 'outro', label: 'Outro' },
+] as const
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cartao_credito: 'Cartão de crédito',
+  debito_conta: 'Débito em conta',
+  sem_custo: 'Sem custo',
+  outro: 'Outro',
+}
 
 function slugify(name: string): string {
   return name
@@ -73,8 +90,37 @@ function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+export function getProgramDefaultSortOrder(name: string): number {
+  const n = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  if (n.includes('latam')) return 10
+  if (n.includes('smiles')) return 20
+  if (n.includes('azul')) return 30
+  if (n.includes('livelo')) return 40
+  if (n.includes('esfera')) return 50
+  if (n.includes('aadvantage') || n.includes('american')) return 60
+  if (n.includes('tap')) return 70
+  if (n.includes('iberia')) return 80
+  if (n.includes('british')) return 90
+  if (n.includes('qatar')) return 100
+  if (n.includes('accor')) return 110
+  if (n.includes('inter')) return 120
+  return 999
+}
+
+export function sortProgramsByOfficialOrder(programs: Program[]): Program[] {
+  return [...programs].sort((a, b) => {
+    const orderA = a.sort_order ?? getProgramDefaultSortOrder(a.name)
+    const orderB = b.sort_order ?? getProgramDefaultSortOrder(b.name)
+    if (orderA !== orderB) return orderA - orderB
+    return (b.balance || 0) - (a.balance || 0)
+  })
+}
+
 export const getPrograms = async (): Promise<Program[]> => {
-  return pb.collection('programs').getFullList<Program>({ sort: '-balance' })
+  return pb.collection('programs').getFullList<Program>({ sort: 'sort_order,-balance' })
 }
 
 export const getProgramById = async (id: string): Promise<Program> => {
@@ -119,6 +165,7 @@ export interface ProgramInputData {
   miles_expiry_date?: string
   target_description?: string
   target_miles?: number
+  sort_order?: number
 }
 
 export const createProgram = async (data: ProgramInputData) => {
@@ -150,6 +197,7 @@ export const createProgram = async (data: ProgramInputData) => {
   if (data.miles_expiry_date) payload.miles_expiry_date = data.miles_expiry_date
   if (data.target_description !== undefined) payload.target_description = data.target_description
   if (data.target_miles !== undefined) payload.target_miles = data.target_miles
+  payload.sort_order = data.sort_order ?? getProgramDefaultSortOrder(data.name)
 
   return pb.collection('programs').create(payload)
 }
@@ -179,6 +227,7 @@ export const updateProgram = async (id: string, data: Partial<ProgramInputData>)
     updateData.miles_expiry_date = data.miles_expiry_date || null
   if (data.target_description !== undefined) updateData.target_description = data.target_description
   if (data.target_miles !== undefined) updateData.target_miles = data.target_miles
+  if (data.sort_order !== undefined) updateData.sort_order = data.sort_order
 
   return pb.collection('programs').update(id, updateData)
 }
@@ -201,6 +250,8 @@ export const createTransaction = async (data: {
   is_credit: boolean
   unit_cost: number
   notes?: string
+  rules?: string
+  payment_method?: string
   balance_after: number
 }) => {
   return pb.collection('transactions').create({
@@ -219,6 +270,8 @@ export const updateTransaction = async (
     is_credit: boolean
     unit_cost: number
     notes: string
+    rules: string
+    payment_method: string
     balance_after: number
   }>,
 ) => {

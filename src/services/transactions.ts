@@ -11,6 +11,8 @@ export interface Transaction {
   is_credit: boolean
   balance_after: number
   unit_cost: number
+  rules?: string
+  payment_method?: string
   created: string
   updated: string
   expand?: {

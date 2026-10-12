@@ -5,6 +5,7 @@ import {
   getTransactions,
   deleteProgram,
   deleteTransaction,
+  sortProgramsByOfficialOrder,
   type Program,
   type Transaction,
 } from '@/services/api'
@@ -59,7 +60,7 @@ export default function Index() {
   const loadData = async () => {
     try {
       const [p, t] = await Promise.all([getPrograms(), getTransactions()])
-      setPrograms(p ?? [])
+      setPrograms(sortProgramsByOfficialOrder(p ?? []))
       setTransactions(Array.isArray(t) ? t : [])
     } catch (e) {
       console.error('Failed to load dashboard data', e)

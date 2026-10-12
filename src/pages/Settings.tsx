@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { toast } from '@/hooks/use-toast'
 import pb from '@/lib/pocketbase/client'
 import { User, Shield, KeyRound, CheckCircle2, Lock, Download, Database, Check } from 'lucide-react'
-import { getPrograms, getTransactions } from '@/services/api'
+import { getPrograms, getTransactions, sortProgramsByOfficialOrder } from '@/services/api'
 import { exportFullBackupToCsv } from '@/lib/exportCsv'
 import { useCostScenario } from '@/hooks/use-cost-scenario'
 import { CostScenarioSelector } from '@/components/CostScenarioSelector'
@@ -30,7 +30,12 @@ export default function Settings() {
     try {
       const [programs, transactions] = await Promise.all([getPrograms(), getTransactions()])
 
-      exportFullBackupToCsv(programs || [], transactions || [], 'backup_completo_milhas', scenario)
+      exportFullBackupToCsv(
+        sortProgramsByOfficialOrder(programs || []),
+        transactions || [],
+        'backup_completo_milhas',
+        scenario,
+      )
 
       setBackupSuccess(true)
       toast({

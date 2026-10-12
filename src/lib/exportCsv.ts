@@ -25,7 +25,14 @@ const TYPE_LABELS: Record<string, string> = {
   cartao: 'Cartão',
   resgate: 'Resgate',
   reembolso: 'Reembolso',
-  nomad: 'Nomad',
+  compra_milhas: 'Compra de milhas',
+  outro: 'Outro',
+}
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cartao_credito: 'Cartão de crédito',
+  debito_conta: 'Débito em conta',
+  sem_custo: 'Sem custo',
   outro: 'Outro',
 }
 
@@ -60,7 +67,7 @@ export function exportFullBackupToCsv(
     'Saldo Atual',
     'Custo Médio / 1k (R$)',
     'Valor Total Estoque (R$)',
-    'Nº Fidelidade / Usuário',
+    'Nº de Fidelidade',
     'Validade das Milhas',
     'Meta de Resgate (Descrição)',
     'Milhas da Meta',
@@ -157,6 +164,8 @@ export function exportFullBackupToCsv(
     'Crédito/Débito',
     'Saldo Acumulado',
     'Custo Unitário 1k (R$)',
+    'Forma de Pagamento',
+    'Regras da Movimentação',
     'Observações',
   ]
   lines.push(txHeaders.map(escapeCsvCell).join(';'))
@@ -177,8 +186,13 @@ export function exportFullBackupToCsv(
     const prog = tx.expand?.program_id || progMap.get(tx.program_id)
     const progName = prog?.name || 'Desconhecido'
     const holder = prog?.holder_name || 'Rogério Romero'
-    const typeLabel = TYPE_LABELS[tx.type] || tx.type || 'Outro'
+    const typeLabel =
+      TYPE_LABELS[tx.type] || (tx.type === 'nomad' ? 'Compra de milhas' : tx.type) || 'Outro'
     const creditDebit = tx.is_credit ? 'Crédito' : 'Débito'
+    const paymentLabel = tx.payment_method
+      ? PAYMENT_METHOD_LABELS[tx.payment_method] || tx.payment_method
+      : ''
+    const rules = tx.rules || ''
 
     lines.push(
       [
@@ -190,6 +204,8 @@ export function exportFullBackupToCsv(
         escapeCsvCell(creditDebit),
         escapeCsvCell(formatNumberPtBr(tx.balance_after || 0)),
         escapeCsvCell(tx.unit_cost ? formatNumberPtBr(tx.unit_cost) : '—'),
+        escapeCsvCell(paymentLabel),
+        escapeCsvCell(rules),
         escapeCsvCell(tx.notes || ''),
       ].join(';'),
     )
@@ -224,6 +240,8 @@ export function exportTransactionsToCsv(
     'Crédito/Débito',
     'Saldo Acumulado',
     'Custo Total do Estoque (R$)',
+    'Forma de Pagamento',
+    'Regras da Movimentação',
     'Observações',
   ]
 
@@ -243,7 +261,8 @@ export function exportTransactionsToCsv(
     const programName = program?.name || 'Desconhecido'
 
     // Tipo
-    const typeLabel = TYPE_LABELS[tx.type] || tx.type || 'Outro'
+    const typeLabel =
+      TYPE_LABELS[tx.type] || (tx.type === 'nomad' ? 'Compra de milhas' : tx.type) || 'Outro'
 
     // Milhas
     const miles = formatNumberPtBr(tx.quantity || 0)
@@ -269,6 +288,12 @@ export function exportTransactionsToCsv(
           : program?.total_inventory_value || 0
     const costFormatted = formatNumberPtBr(inventoryValue)
 
+    // Forma de pagamento e Regras
+    const paymentLabel = tx.payment_method
+      ? PAYMENT_METHOD_LABELS[tx.payment_method] || tx.payment_method
+      : ''
+    const rules = tx.rules || ''
+
     // Observações
     const notes = tx.notes || ''
 
@@ -280,6 +305,8 @@ export function exportTransactionsToCsv(
       escapeCsvCell(creditDebit),
       escapeCsvCell(balanceAfter),
       escapeCsvCell(costFormatted),
+      escapeCsvCell(paymentLabel),
+      escapeCsvCell(rules),
       escapeCsvCell(notes),
     ].join(';')
   })

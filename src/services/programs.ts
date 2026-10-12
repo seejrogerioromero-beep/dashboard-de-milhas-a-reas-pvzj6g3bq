@@ -10,6 +10,7 @@ export interface Program {
   alert_message: string
   login_url?: string
   loyalty_number?: string
+  sort_order?: number
   encrypted_password?: string
   holder_name?: string
   user_id: string
@@ -18,4 +19,4 @@ export interface Program {
 }
 
 export const getPrograms = () =>
-  pb.collection('programs').getFullList<Program>({ sort: '-balance' })
+  pb.collection('programs').getFullList<Program>({ sort: 'sort_order,-balance' })

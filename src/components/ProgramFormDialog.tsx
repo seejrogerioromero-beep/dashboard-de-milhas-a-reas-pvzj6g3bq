@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Program, PROGRAM_TYPES, createProgram, updateProgram } from '@/services/api'
+import {
+  Program,
+  PROGRAM_TYPES,
+  createProgram,
+  updateProgram,
+  getProgramDefaultSortOrder,
+} from '@/services/api'
 import { encryptSensitiveText, decryptSensitiveText } from '@/lib/crypto'
 import {
   Dialog,
@@ -67,6 +73,9 @@ export function ProgramFormDialog({
   const [visaExpiryDate, setVisaExpiryDate] = useState('')
   const [visaCountry, setVisaCountry] = useState('')
 
+  // Ordem de Classificação
+  const [sortOrder, setSortOrder] = useState<string>('')
+
   const [saving, setSaving] = useState(false)
   const [decrypting, setDecrypting] = useState(false)
 
@@ -100,6 +109,7 @@ export function ProgramFormDialog({
       setVisaIssueDate(toDateInputVal(program?.visa_issue_date))
       setVisaExpiryDate(toDateInputVal(program?.visa_expiry_date))
       setVisaCountry(program?.visa_country || 'Estados Unidos')
+      setSortOrder(program?.sort_order !== undefined ? String(program.sort_order) : '')
 
       if (program?.encrypted_password) {
         setDecrypting(true)
@@ -153,6 +163,7 @@ export function ProgramFormDialog({
         visa_country: visaCountry.trim(),
         target_description: targetDescription.trim(),
         target_miles: targetMiles ? Number(targetMiles) : 0,
+        sort_order: sortOrder !== '' ? Number(sortOrder) : getProgramDefaultSortOrder(name),
       }
 
       if (program) {
@@ -351,7 +362,7 @@ export function ProgramFormDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="prog-loyalty">Número de Fidelidade / Usuário</Label>
+              <Label htmlFor="prog-loyalty">Número de Fidelidade</Label>
               <Input
                 id="prog-loyalty"
                 value={loyaltyNumber}

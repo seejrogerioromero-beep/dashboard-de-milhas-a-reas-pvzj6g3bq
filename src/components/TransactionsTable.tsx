@@ -20,7 +20,8 @@ const TYPE_LABELS: Record<string, string> = {
   cartao: 'Cartão',
   resgate: 'Resgate',
   reembolso: 'Reembolso',
-  nomad: 'Nomad',
+  compra_milhas: 'Compra de milhas',
+  nomad: 'Compra de milhas',
 }
 
 export function TransactionsTable({ transactions }: { transactions: Transaction[] }) {

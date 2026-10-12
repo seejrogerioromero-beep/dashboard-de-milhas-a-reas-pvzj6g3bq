@@ -45,7 +45,15 @@ const typeMap: Record<string, string> = {
   cartao: 'Cartão',
   resgate: 'Resgate',
   reembolso: 'Reembolso',
-  nomad: 'Nomad',
+  compra_milhas: 'Compra de milhas',
+  nomad: 'Compra de milhas',
+  outro: 'Outro',
+}
+
+const paymentMap: Record<string, string> = {
+  cartao_credito: 'Cartão de crédito',
+  debito_conta: 'Débito em conta',
+  sem_custo: 'Sem custo',
   outro: 'Outro',
 }
 
@@ -241,6 +249,7 @@ export default function DashboardTable({
               <TableHead>Programa</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead className="text-right">Qtd.</TableHead>
+              <TableHead>Pagamento</TableHead>
               <TableHead className="text-right">Saldo Final</TableHead>
               <TableHead className="text-right">Custo Total do Estoque</TableHead>
               {hasActions && <TableHead className="pr-6 w-12" />}
@@ -250,7 +259,7 @@ export default function DashboardTable({
             {filteredTransactions.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasActions ? 7 : 6}
+                  colSpan={hasActions ? 8 : 7}
                   className="text-center h-24 text-muted-foreground"
                 >
                   {hasActiveFilters
@@ -282,6 +291,15 @@ export default function DashboardTable({
                   >
                     {t.is_credit ? '+' : '-'}
                     {formatNumber(t.quantity)}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                    {t.payment_method ? (
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">
+                        {paymentMap[t.payment_method] || t.payment_method}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums text-muted-foreground text-xs font-medium">
                     {formatNumber(t.balance_after)}

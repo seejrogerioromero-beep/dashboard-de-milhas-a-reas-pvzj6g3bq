@@ -3,9 +3,12 @@ import {
   Program,
   Transaction,
   TRANSACTION_TYPES,
+  PAYMENT_METHODS,
   createTransaction,
   updateTransaction,
 } from '@/services/api'
+import { useCostScenario } from '@/hooks/use-cost-scenario'
+import { formatCurrency } from '@/lib/format'
 import {
   Dialog,
   DialogContent,
@@ -36,7 +39,7 @@ const TYPE_LABELS: Record<string, string> = {
   cartao: 'Cartão',
   resgate: 'Resgate',
   reembolso: 'Reembolso',
-  nomad: 'Nomad',
+  compra_milhas: 'Compra de milhas',
   outro: 'Outro',
 }
 
@@ -55,34 +58,94 @@ export function TransactionFormDialog({
   programs,
   onSaved,
 }: Props) {
+  const { getProgramAvgCost, isAlternative } = useCostScenario()
+
   const [form, setForm] = useState({
     date: '',
     program_id: '',
     type: '',
     quantity: '',
     is_credit: true,
+    total_amount_paid: '',
     unit_cost: '',
+    payment_method: 'sem_custo',
+    rules: '',
     notes: '',
   })
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
+      const initialType =
+        transaction?.type === 'nomad' ? 'compra_milhas' : transaction?.type || 'clube'
+      const isResgate = initialType === 'resgate'
+      const initialCredit = isResgate ? false : (transaction?.is_credit ?? true)
+      const qtyNum = transaction?.quantity || 0
+      const unitCostNum = transaction?.unit_cost || 0
+      const initialTotalPaid =
+        unitCostNum > 0 && qtyNum > 0 ? ((qtyNum / 1000) * unitCostNum).toFixed(2) : ''
+
       setForm({
         date: transaction
           ? transaction.date.split(' ')[0].split('T')[0]
           : new Date().toISOString().split('T')[0],
         program_id: transaction?.program_id || programs[0]?.id || '',
-        type: transaction?.type || 'clube',
+        type: initialType,
         quantity: transaction ? String(transaction.quantity) : '',
-        is_credit: transaction?.is_credit ?? true,
+        is_credit: initialCredit,
+        total_amount_paid: initialTotalPaid,
         unit_cost: transaction ? String(transaction.unit_cost) : '',
+        payment_method:
+          transaction?.payment_method || (unitCostNum > 0 ? 'cartao_credito' : 'sem_custo'),
+        rules: transaction?.rules || '',
         notes: transaction?.notes || '',
       })
     }
   }, [open, transaction, programs])
 
-  const set = (key: string, val: string | boolean) => setForm((prev) => ({ ...prev, [key]: val }))
+  const set = (key: string, val: string | boolean) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: val }
+
+      // Se mudar o tipo para resgate: direção deve obrigatoriamente ser débito (is_credit = false)
+      if (key === 'type' && val === 'resgate') {
+        next.is_credit = false
+      }
+
+      // Se o usuário digitar o valor total pago em R$ e houver quantidade, recalcular o unit_cost
+      if (key === 'total_amount_paid') {
+        const total = parseFloat(String(val))
+        const qty = parseFloat(next.quantity)
+        if (!isNaN(total) && total > 0 && !isNaN(qty) && qty > 0) {
+          next.unit_cost = (total / (qty / 1000)).toFixed(2)
+        } else if (val === '') {
+          next.unit_cost = ''
+        }
+      }
+
+      // Se o usuário alterar o unit_cost manualmente, atualizar o total pago informado
+      if (key === 'unit_cost') {
+        const uc = parseFloat(String(val))
+        const qty = parseFloat(next.quantity)
+        if (!isNaN(uc) && uc > 0 && !isNaN(qty) && qty > 0) {
+          next.total_amount_paid = ((qty / 1000) * uc).toFixed(2)
+        } else if (val === '') {
+          next.total_amount_paid = ''
+        }
+      }
+
+      // Se a quantidade mudar e houver total_amount_paid ou unit_cost
+      if (key === 'quantity') {
+        const qty = parseFloat(String(val))
+        const total = parseFloat(next.total_amount_paid)
+        if (!isNaN(total) && total > 0 && !isNaN(qty) && qty > 0) {
+          next.unit_cost = (total / (qty / 1000)).toFixed(2)
+        }
+      }
+
+      return next
+    })
+  }
 
   const handleSubmit = async () => {
     if (!form.program_id) {
@@ -114,10 +177,12 @@ export function TransactionFormDialog({
       const payload = {
         program_id: form.program_id,
         date: form.date ? new Date(form.date).toISOString() : new Date().toISOString(),
-        type: form.type,
+        type: form.type === 'nomad' ? 'compra_milhas' : form.type,
         quantity: qty,
-        is_credit: form.is_credit,
+        is_credit: form.type === 'resgate' ? false : form.is_credit,
         unit_cost: Number(form.unit_cost) || 0,
+        payment_method: form.payment_method || 'sem_custo',
+        rules: form.rules.trim(),
         notes: form.notes.trim(),
         balance_after: balanceAfter,
       }
@@ -168,12 +233,20 @@ export function TransactionFormDialog({
                   <SelectValue placeholder="Selecione o programa..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {programs.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name} {p.holder_name ? `(${p.holder_name})` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+                  {programs
+                    .slice()
+                    .sort((a, b) => {
+                      const orderA = a.sort_order ?? 999
+                      const orderB = b.sort_order ?? 999
+                      if (orderA !== orderB) return orderA - orderB
+                      return (b.balance || 0) - (a.balance || 0)
+                    })
+                    .map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} {p.holder_name ? `(${p.holder_name})` : ''}
+                      </SelectItem>
+                    ))}
+                </SelectContent>{' '}
               </Select>
             </div>
           </div>
@@ -216,17 +289,124 @@ export function TransactionFormDialog({
                 placeholder="0.00"
               />
             </div>
-            <div className="flex items-center justify-between pt-6">
-              <Label htmlFor="tx-credit" className="cursor-pointer">
-                {form.is_credit ? 'Entrada (Crédito)' : 'Saída (Débito/Resgate)'}
-              </Label>
-              <Switch
-                id="tx-credit"
-                checked={form.is_credit}
-                onCheckedChange={(v) => set('is_credit', v)}
-              />
+            <div className="flex flex-col justify-end">
+              <div className="flex items-center justify-between pt-2">
+                <Label
+                  htmlFor="tx-credit"
+                  className={`text-xs ${form.type === 'resgate' ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}`}
+                >
+                  {form.is_credit ? 'Entrada (Crédito)' : 'Saída (Débito)'}
+                  {form.type === 'resgate' && (
+                    <span className="block text-[10px] text-muted-foreground">
+                      Resgate é sempre débito
+                    </span>
+                  )}
+                </Label>
+                <Switch
+                  id="tx-credit"
+                  checked={form.is_credit}
+                  disabled={form.type === 'resgate'}
+                  onCheckedChange={(v) => set('is_credit', v)}
+                />
+              </div>
             </div>
           </div>
+
+          {/* CUSTOS CALCULADOS EM TEMPO REAL E FORMA DE PAGAMENTO */}
+          {(() => {
+            const selectedProg = programs.find((p) => p.id === form.program_id)
+            const qtyNum = parseFloat(form.quantity) || 0
+            const progAvgCost = selectedProg ? getProgramAvgCost(selectedProg) : 0
+            const thousands = qtyNum / 1000
+
+            // Custo total da movimentação pelo custo médio do programa selecionado
+            const estimatedProgramCost =
+              thousands > 0 && progAvgCost > 0 ? thousands * progAvgCost : 0
+
+            // Custo por milheiro resultante do valor financeiro informado (se informado)
+            const unitCostNum = parseFloat(form.unit_cost) || 0
+            const totalPaidNum = parseFloat(form.total_amount_paid) || 0
+            const calculatedTotalFromUnit =
+              unitCostNum > 0 && thousands > 0 ? unitCostNum * thousands : 0
+            const effectiveTotalPaid = totalPaidNum > 0 ? totalPaidNum : calculatedTotalFromUnit
+
+            return (
+              <div className="space-y-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-border/80 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="tx-total-paid" className="text-xs">
+                      Valor Financeiro Pago (R$)
+                    </Label>
+                    <Input
+                      id="tx-total-paid"
+                      type="number"
+                      step="0.01"
+                      value={form.total_amount_paid}
+                      onChange={(e) => set('total_amount_paid', e.target.value)}
+                      placeholder="Ex: 350.00"
+                      className="h-8 text-xs"
+                    />
+                    <span className="text-[10px] text-muted-foreground block">
+                      Opcional — calcula o milheiro
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label htmlFor="tx-payment-method" className="text-xs">
+                      Forma de Pagamento
+                    </Label>
+                    <Select
+                      value={form.payment_method}
+                      onValueChange={(v) => set('payment_method', v)}
+                    >
+                      <SelectTrigger id="tx-payment-method" className="h-8 text-xs">
+                        <SelectValue placeholder="Selecione..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAYMENT_METHODS.map((pm) => (
+                          <SelectItem key={pm.value} value={pm.value}>
+                            {pm.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Exibição automática e transparente dos custos */}
+                <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[10px] uppercase font-medium text-muted-foreground block">
+                      Custo Total da Movimentação
+                    </span>
+                    <span className="text-sm font-bold text-foreground tabular-nums">
+                      {estimatedProgramCost > 0 ? formatCurrency(estimatedProgramCost) : '—'}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground block">
+                      {selectedProg
+                        ? `(Qtd ÷ 1k × ${formatCurrency(progAvgCost)} ${isAlternative ? 'alt' : 'médio'})`
+                        : 'Selecione um programa'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] uppercase font-medium text-muted-foreground block">
+                      Custo / Milheiro Resultante
+                    </span>
+                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {unitCostNum > 0 ? formatCurrency(unitCostNum) : '—'}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground block">
+                      {effectiveTotalPaid > 0 && thousands > 0
+                        ? `${formatCurrency(effectiveTotalPaid)} ÷ ${thousands.toFixed(1)}k milhas`
+                        : 'Calculado se valor R$ informado'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
           {/* Informação do Titular herdado */}
           {(() => {
             const selectedProg = programs.find((p) => p.id === form.program_id)
@@ -239,14 +419,35 @@ export function TransactionFormDialog({
             )
           })()}
 
-          <div className="space-y-2">
-            <Label htmlFor="tx-notes">Observações</Label>
+          {/* CAMPO DEDICADO: REGRAS DA MOVIMENTAÇÃO */}
+          <div className="space-y-1.5">
+            <Label htmlFor="tx-rules" className="text-xs font-semibold">
+              Regras da Movimentação / Validade dos Pontos
+            </Label>
+            <Textarea
+              id="tx-rules"
+              value={form.rules}
+              onChange={(e) => set('rules', e.target.value)}
+              placeholder="Ex: Válido por 24 meses; bônus expira em 6 meses; regras do clube 10.000..."
+              rows={2}
+              className="text-xs"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Condições específicas, expiração de bônus, regras do clube ou fidelidade.
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="tx-notes" className="text-xs">
+              Observações Gerais
+            </Label>
             <Textarea
               id="tx-notes"
               value={form.notes}
               onChange={(e) => set('notes', e.target.value)}
-              placeholder="Ex: Bônus de transferência, compra Livelo..."
+              placeholder="Ex: Transferência bonificada 100%, compra de passagem..."
               rows={2}
+              className="text-xs"
             />
           </div>
         </div>
