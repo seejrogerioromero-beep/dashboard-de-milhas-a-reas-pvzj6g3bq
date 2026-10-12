@@ -48,6 +48,13 @@ export interface Transaction {
   notes: string
   rules?: string
   payment_method?: string
+  // Restrições da movimentação
+  is_bonus?: boolean
+  bonus_description?: string
+  miles_expiry_date?: string
+  expected_credit_date?: string
+  origin_program?: string
+  destination_program?: string
   created: string
   updated: string
   expand?: {
@@ -78,6 +85,42 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cartao_credito: 'Cartão de crédito',
   debito_conta: 'Débito em conta',
   sem_custo: 'Sem custo',
+  outro: 'Outro',
+}
+
+export const ORIGIN_PROGRAMS = [
+  { value: 'livelo', label: 'Livelo' },
+  { value: 'esfera', label: 'Esfera' },
+  { value: 'banco', label: 'Banco (C6, Inter, Itaú, etc)' },
+  { value: 'cartao', label: 'Cartão de crédito' },
+  { value: 'outro', label: 'Outro' },
+] as const
+
+export const ORIGIN_PROGRAM_LABELS: Record<string, string> = {
+  livelo: 'Livelo',
+  esfera: 'Esfera',
+  banco: 'Banco',
+  cartao: 'Cartão',
+  outro: 'Outro',
+}
+
+export const DESTINATION_PROGRAMS = [
+  { value: 'smiles', label: 'Smiles (Gol)' },
+  { value: 'azul', label: 'Azul (TudoAzul)' },
+  { value: 'latam', label: 'Latam Pass' },
+  { value: 'tap', label: 'TAP Miles&Go' },
+  { value: 'aadvantage', label: 'AAdvantage (American)' },
+  { value: 'iberia', label: 'Iberia Plus' },
+  { value: 'outro', label: 'Outro' },
+] as const
+
+export const DESTINATION_PROGRAM_LABELS: Record<string, string> = {
+  smiles: 'Smiles',
+  azul: 'Azul',
+  latam: 'Latam',
+  tap: 'TAP',
+  aadvantage: 'AAdvantage',
+  iberia: 'Iberia',
   outro: 'Outro',
 }
 
@@ -242,7 +285,7 @@ export const deleteProgram = async (id: string) => {
   return pb.collection('programs').delete(id)
 }
 
-export const createTransaction = async (data: {
+export interface TransactionInputData {
   program_id: string
   date: string
   type: string
@@ -253,28 +296,22 @@ export const createTransaction = async (data: {
   rules?: string
   payment_method?: string
   balance_after: number
-}) => {
+  is_bonus?: boolean
+  bonus_description?: string
+  miles_expiry_date?: string | null
+  expected_credit_date?: string | null
+  origin_program?: string
+  destination_program?: string
+}
+
+export const createTransaction = async (data: TransactionInputData) => {
   return pb.collection('transactions').create({
     ...data,
     user_id: pb.authStore.record?.id,
   })
 }
 
-export const updateTransaction = async (
-  id: string,
-  data: Partial<{
-    program_id: string
-    date: string
-    type: string
-    quantity: number
-    is_credit: boolean
-    unit_cost: number
-    notes: string
-    rules: string
-    payment_method: string
-    balance_after: number
-  }>,
-) => {
+export const updateTransaction = async (id: string, data: Partial<TransactionInputData>) => {
   return pb.collection('transactions').update(id, data)
 }
 

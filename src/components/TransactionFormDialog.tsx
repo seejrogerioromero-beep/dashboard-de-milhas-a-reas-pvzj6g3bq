@@ -4,8 +4,11 @@ import {
   Transaction,
   TRANSACTION_TYPES,
   PAYMENT_METHODS,
+  ORIGIN_PROGRAMS,
+  DESTINATION_PROGRAMS,
   createTransaction,
   updateTransaction,
+  TransactionInputData,
 } from '@/services/api'
 import { useCostScenario } from '@/hooks/use-cost-scenario'
 import { formatCurrency } from '@/lib/format'
@@ -30,7 +33,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Sparkles, ShieldAlert, ArrowRight } from 'lucide-react'
 
 const TYPE_LABELS: Record<string, string> = {
   saldo_inicial: 'Saldo Inicial',
@@ -69,6 +72,13 @@ export function TransactionFormDialog({
     total_amount_paid: '',
     unit_cost: '',
     payment_method: 'sem_custo',
+    // Restrições da movimentação
+    is_bonus: false,
+    bonus_description: '',
+    miles_expiry_date: '',
+    expected_credit_date: '',
+    origin_program: '',
+    destination_program: '',
     rules: '',
     notes: '',
   })
@@ -97,6 +107,16 @@ export function TransactionFormDialog({
         unit_cost: transaction ? String(transaction.unit_cost) : '',
         payment_method:
           transaction?.payment_method || (unitCostNum > 0 ? 'cartao_credito' : 'sem_custo'),
+        is_bonus: Boolean(transaction?.is_bonus),
+        bonus_description: transaction?.bonus_description || '',
+        miles_expiry_date: transaction?.miles_expiry_date
+          ? transaction.miles_expiry_date.split(' ')[0].split('T')[0]
+          : '',
+        expected_credit_date: transaction?.expected_credit_date
+          ? transaction.expected_credit_date.split(' ')[0].split('T')[0]
+          : '',
+        origin_program: transaction?.origin_program || '',
+        destination_program: transaction?.destination_program || '',
         rules: transaction?.rules || '',
         notes: transaction?.notes || '',
       })
@@ -174,7 +194,7 @@ export function TransactionFormDialog({
       const newEffect = form.is_credit ? qty : -qty
       const balanceAfter = Math.max(0, currentBalance - oldEffect + newEffect)
 
-      const payload = {
+      const payload: TransactionInputData = {
         program_id: form.program_id,
         date: form.date ? new Date(form.date).toISOString() : new Date().toISOString(),
         type: form.type === 'nomad' ? 'compra_milhas' : form.type,
@@ -182,6 +202,16 @@ export function TransactionFormDialog({
         is_credit: form.type === 'resgate' ? false : form.is_credit,
         unit_cost: Number(form.unit_cost) || 0,
         payment_method: form.payment_method || 'sem_custo',
+        is_bonus: form.is_bonus,
+        bonus_description: form.bonus_description.trim(),
+        miles_expiry_date: form.miles_expiry_date
+          ? new Date(form.miles_expiry_date).toISOString()
+          : null,
+        expected_credit_date: form.expected_credit_date
+          ? new Date(form.expected_credit_date).toISOString()
+          : null,
+        origin_program: form.origin_program || undefined,
+        destination_program: form.destination_program || undefined,
         rules: form.rules.trim(),
         notes: form.notes.trim(),
         balance_after: balanceAfter,
@@ -209,13 +239,14 @@ export function TransactionFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {transaction ? 'Editar Movimentação' : 'Registrar Movimentação'}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
+          {/* Dados Principais */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="tx-date">Data *</Label>
@@ -243,13 +274,14 @@ export function TransactionFormDialog({
                     })
                     .map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name} {p.holder_name ? `(${p.holder_name})` : ''}
+                        {p.name}
                       </SelectItem>
                     ))}
-                </SelectContent>{' '}
+                </SelectContent>
               </Select>
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="tx-type">Tipo *</Label>
@@ -277,6 +309,7 @@ export function TransactionFormDialog({
               />
             </div>
           </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="tx-cost">Custo / 1k (R$)</Label>
@@ -407,22 +440,153 @@ export function TransactionFormDialog({
             )
           })()}
 
-          {/* Informação do Titular herdado */}
-          {(() => {
-            const selectedProg = programs.find((p) => p.id === form.program_id)
-            if (!selectedProg?.holder_name) return null
-            return (
-              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border text-xs text-muted-foreground flex items-center justify-between">
-                <span>Pessoa / Titular da Conta:</span>
-                <span className="font-semibold text-foreground">{selectedProg.holder_name}</span>
+          {/* SEÇÃO AGRUPADA: RESTRIÇÕES DA MOVIMENTAÇÃO */}
+          <div className="p-3.5 rounded-xl bg-gradient-to-br from-indigo-50/50 via-sky-50/30 to-slate-50 dark:from-slate-900/80 dark:via-indigo-950/20 dark:to-slate-900/60 border border-sky-200/60 dark:border-sky-900/40 space-y-3.5">
+            <div className="flex items-center justify-between border-b border-sky-200/60 dark:border-sky-900/40 pb-2">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <ShieldAlert className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-foreground">Restrições da Movimentação</h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    Bônus, validade das milhas creditadas, data prevista e programas
+                  </p>
+                </div>
               </div>
-            )
-          })()}
+            </div>
+
+            {/* BÔNUS: Switch / Combo + Descrição */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-background/80 border border-border/60">
+                <div className="space-y-0.5">
+                  <Label
+                    htmlFor="tx-bonus-switch"
+                    className="text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    Esta movimentação é um Bônus?
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground">
+                    Identifica créditos provenientes de campanhas promocionais bonificadas
+                  </p>
+                </div>
+                <Switch
+                  id="tx-bonus-switch"
+                  checked={form.is_bonus}
+                  onCheckedChange={(v) => set('is_bonus', v)}
+                />
+              </div>
+
+              {form.is_bonus && (
+                <div className="space-y-1 animate-in fade-in duration-200">
+                  <Label htmlFor="tx-bonus-desc" className="text-[11px]">
+                    Detalhes do Bônus (Ex: 100% bônus, Bônus Clube Livelo)
+                  </Label>
+                  <Input
+                    id="tx-bonus-desc"
+                    value={form.bonus_description}
+                    onChange={(e) => set('bonus_description', e.target.value)}
+                    placeholder="Ex: 100% de bônus na transferência"
+                    className="h-8 text-xs bg-background"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* DATAS: Validade das Milhas Creditadas & Data Prevista de Crédito */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="tx-miles-expiry" className="text-[11px] font-medium">
+                  Validade das Milhas Creditadas
+                </Label>
+                <Input
+                  id="tx-miles-expiry"
+                  type="date"
+                  value={form.miles_expiry_date}
+                  onChange={(e) => set('miles_expiry_date', e.target.value)}
+                  className="h-8 text-xs bg-background"
+                />
+                <span className="text-[10px] text-muted-foreground block">
+                  Quando essas milhas expiram
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tx-expected-credit" className="text-[11px] font-medium">
+                  Data Prevista de Crédito
+                </Label>
+                <Input
+                  id="tx-expected-credit"
+                  type="date"
+                  value={form.expected_credit_date}
+                  onChange={(e) => set('expected_credit_date', e.target.value)}
+                  className="h-8 text-xs bg-background"
+                />
+                <span className="text-[10px] text-muted-foreground block">
+                  Se ainda não caiu de imediato
+                </span>
+              </div>
+            </div>
+
+            {/* COMBOS: Programa de Origem & Programa de Destino */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1">
+                <Label htmlFor="tx-origin-program" className="text-[11px] font-medium">
+                  Programa de Origem
+                </Label>
+                <Select
+                  value={form.origin_program || 'none'}
+                  onValueChange={(v) => set('origin_program', v === 'none' ? '' : v)}
+                >
+                  <SelectTrigger id="tx-origin-program" className="h-8 text-xs bg-background">
+                    <SelectValue placeholder="Selecione origem..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum / Não aplicável</SelectItem>
+                    {ORIGIN_PROGRAMS.map((op) => (
+                      <SelectItem key={op.value} value={op.value}>
+                        {op.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-[10px] text-muted-foreground block">
+                  Livelo, Esfera, Banco, etc.
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="tx-dest-program" className="text-[11px] font-medium">
+                  Programa de Destino
+                </Label>
+                <Select
+                  value={form.destination_program || 'none'}
+                  onValueChange={(v) => set('destination_program', v === 'none' ? '' : v)}
+                >
+                  <SelectTrigger id="tx-dest-program" className="h-8 text-xs bg-background">
+                    <SelectValue placeholder="Selecione destino..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum / Não aplicável</SelectItem>
+                    {DESTINATION_PROGRAMS.map((dp) => (
+                      <SelectItem key={dp.value} value={dp.value}>
+                        {dp.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-[10px] text-muted-foreground block">
+                  Smiles, Azul, Latam, etc.
+                </span>
+              </div>
+            </div>
+          </div>
 
           {/* CAMPO DEDICADO: REGRAS DA MOVIMENTAÇÃO */}
           <div className="space-y-1.5">
             <Label htmlFor="tx-rules" className="text-xs font-semibold">
-              Regras da Movimentação / Validade dos Pontos
+              Regras da Movimentação
             </Label>
             <Textarea
               id="tx-rules"

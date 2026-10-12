@@ -1,4 +1,9 @@
-import { Transaction, Program } from '@/services/api'
+import {
+  Transaction,
+  Program,
+  ORIGIN_PROGRAM_LABELS,
+  DESTINATION_PROGRAM_LABELS,
+} from '@/services/api'
 import { CostScenario, getEffectiveAvgCost } from '@/hooks/use-cost-scenario'
 
 /**
@@ -165,6 +170,12 @@ export function exportFullBackupToCsv(
     'Saldo Acumulado',
     'Custo Unitário 1k (R$)',
     'Forma de Pagamento',
+    'É Bônus?',
+    'Descrição do Bônus',
+    'Validade das Milhas',
+    'Data Prevista de Crédito',
+    'Programa de Origem',
+    'Programa de Destino',
     'Regras da Movimentação',
     'Observações',
   ]
@@ -194,6 +205,31 @@ export function exportFullBackupToCsv(
       : ''
     const rules = tx.rules || ''
 
+    let milesExpiryStr = ''
+    try {
+      milesExpiryStr = tx.miles_expiry_date
+        ? new Date(tx.miles_expiry_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      milesExpiryStr = tx.miles_expiry_date || ''
+    }
+
+    let expectedCreditStr = ''
+    try {
+      expectedCreditStr = tx.expected_credit_date
+        ? new Date(tx.expected_credit_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      expectedCreditStr = tx.expected_credit_date || ''
+    }
+
+    const originLabel = tx.origin_program
+      ? ORIGIN_PROGRAM_LABELS[tx.origin_program] || tx.origin_program
+      : ''
+    const destLabel = tx.destination_program
+      ? DESTINATION_PROGRAM_LABELS[tx.destination_program] || tx.destination_program
+      : ''
+
     lines.push(
       [
         escapeCsvCell(formattedDate),
@@ -205,6 +241,12 @@ export function exportFullBackupToCsv(
         escapeCsvCell(formatNumberPtBr(tx.balance_after || 0)),
         escapeCsvCell(tx.unit_cost ? formatNumberPtBr(tx.unit_cost) : '—'),
         escapeCsvCell(paymentLabel),
+        escapeCsvCell(tx.is_bonus ? 'Sim' : 'Não'),
+        escapeCsvCell(tx.bonus_description || ''),
+        escapeCsvCell(milesExpiryStr),
+        escapeCsvCell(expectedCreditStr),
+        escapeCsvCell(originLabel),
+        escapeCsvCell(destLabel),
         escapeCsvCell(rules),
         escapeCsvCell(tx.notes || ''),
       ].join(';'),
@@ -241,6 +283,12 @@ export function exportTransactionsToCsv(
     'Saldo Acumulado',
     'Custo Total do Estoque (R$)',
     'Forma de Pagamento',
+    'É Bônus?',
+    'Descrição do Bônus',
+    'Validade das Milhas',
+    'Data Prevista de Crédito',
+    'Programa de Origem',
+    'Programa de Destino',
     'Regras da Movimentação',
     'Observações',
   ]
@@ -297,6 +345,31 @@ export function exportTransactionsToCsv(
     // Observações
     const notes = tx.notes || ''
 
+    let milesExpiryStr = ''
+    try {
+      milesExpiryStr = tx.miles_expiry_date
+        ? new Date(tx.miles_expiry_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      milesExpiryStr = tx.miles_expiry_date || ''
+    }
+
+    let expectedCreditStr = ''
+    try {
+      expectedCreditStr = tx.expected_credit_date
+        ? new Date(tx.expected_credit_date).toLocaleDateString('pt-BR')
+        : ''
+    } catch {
+      expectedCreditStr = tx.expected_credit_date || ''
+    }
+
+    const originLabel = tx.origin_program
+      ? ORIGIN_PROGRAM_LABELS[tx.origin_program] || tx.origin_program
+      : ''
+    const destLabel = tx.destination_program
+      ? DESTINATION_PROGRAM_LABELS[tx.destination_program] || tx.destination_program
+      : ''
+
     return [
       escapeCsvCell(formattedDate),
       escapeCsvCell(programName),
@@ -306,6 +379,12 @@ export function exportTransactionsToCsv(
       escapeCsvCell(balanceAfter),
       escapeCsvCell(costFormatted),
       escapeCsvCell(paymentLabel),
+      escapeCsvCell(tx.is_bonus ? 'Sim' : 'Não'),
+      escapeCsvCell(tx.bonus_description || ''),
+      escapeCsvCell(milesExpiryStr),
+      escapeCsvCell(expectedCreditStr),
+      escapeCsvCell(originLabel),
+      escapeCsvCell(destLabel),
       escapeCsvCell(rules),
       escapeCsvCell(notes),
     ].join(';')

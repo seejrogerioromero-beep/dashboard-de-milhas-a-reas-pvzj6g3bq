@@ -268,45 +268,66 @@ export default function Index() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 xl:gap-6">
-        <div className="p-6 md:p-8 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl shadow-elevation relative overflow-hidden">
+        <div className="p-6 md:p-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white rounded-2xl shadow-elevation relative overflow-hidden border border-indigo-900/40">
           <div className="absolute top-0 right-0 p-8 opacity-10">
-            <svg className="w-32 h-32" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-36 h-36" fill="currentColor" viewBox="0 0 24 24">
               <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
             </svg>
           </div>
-          <h2 className="text-sm font-semibold opacity-80 uppercase tracking-wider">
-            Total de Milhas
-          </h2>
-          <div className="text-4xl md:text-5xl font-extrabold mt-3 tracking-tighter tabular-nums">
-            {formatNumber(totalMiles)}
+          <div className="relative z-10">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-white/90 text-[11px] font-medium tracking-wide uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+              Total de Milhas Acumuladas
+            </div>
+            <div className="text-4xl md:text-5xl font-black mt-3 tracking-tight tabular-nums bg-gradient-to-r from-white via-sky-100 to-indigo-100 bg-clip-text text-transparent">
+              {formatNumber(totalMiles)}
+              <span className="text-xl md:text-2xl font-normal text-sky-200/80 ml-2">pts</span>
+            </div>
+            <p className="text-xs text-sky-200/70 mt-2 font-medium">
+              Distribuídas em {filteredPrograms.length} programa(s) cadastrado(s)
+            </p>
           </div>
         </div>
-        <div className="p-6 md:p-8 bg-card border border-border rounded-2xl shadow-subtle flex flex-col justify-center">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
-            <span>Custo Médio Global</span>
-            {isAlternative && (
+
+        <div className="p-6 md:p-8 bg-gradient-to-br from-card via-sky-50/20 to-indigo-50/30 dark:from-card dark:via-slate-900/50 dark:to-indigo-950/20 border border-sky-100 dark:border-sky-950 rounded-2xl shadow-subtle flex flex-col justify-center relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Custo Médio Global
+            </span>
+            {isAlternative ? (
               <Badge
                 variant="outline"
-                className="text-[10px] text-amber-700 dark:text-amber-300 border-amber-300 bg-amber-50 dark:bg-amber-950/40"
+                className="text-[10px] text-amber-700 dark:text-amber-300 border-amber-300 bg-amber-50 dark:bg-amber-950/40 font-semibold"
               >
                 Cenário Alternativo
               </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="text-[10px] text-sky-700 dark:text-sky-300 border-sky-200 bg-sky-50 dark:bg-sky-950/40 font-semibold"
+              >
+                Custo Oficial
+              </Badge>
             )}
-          </h2>
+          </div>
           <div
-            className={`text-4xl md:text-5xl font-extrabold mt-3 tracking-tighter tabular-nums ${isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}
+            className={`text-4xl md:text-5xl font-black mt-3 tracking-tight tabular-nums ${isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}
           >
             {formatCurrency(globalAvgCost)}{' '}
             <span className="text-lg md:text-xl font-normal text-muted-foreground">/ milheiro</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            Valor consolidado do estoque:{' '}
-            <strong
-              className={isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}
+          <div className="mt-3 pt-3 border-t border-border/60 flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Valor consolidado do estoque:</span>
+            <span
+              className={`font-extrabold tabular-nums text-sm ${
+                isAlternative
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
             >
               {formatCurrency(totalValue)}
-            </strong>
-          </p>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -346,13 +367,13 @@ export default function Index() {
                 key={item.holder}
                 className={`p-4 rounded-xl border transition-all ${
                   selectedPerson === item.holder
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                    : 'border-border/80 bg-slate-50/50 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700'
+                    ? 'border-blue-500 bg-gradient-to-br from-blue-50/60 to-indigo-50/40 dark:from-blue-950/40 dark:to-indigo-950/20 ring-1 ring-blue-500/30 shadow-md'
+                    : 'border-border/80 bg-gradient-to-br from-slate-50/60 to-transparent dark:from-slate-900/40 dark:to-transparent hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-sm'
                 }`}
               >
                 <div className="flex items-center justify-between pb-3 border-b border-border/60">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
                       {item.holder.charAt(0).toUpperCase()}
                     </div>
                     <div>

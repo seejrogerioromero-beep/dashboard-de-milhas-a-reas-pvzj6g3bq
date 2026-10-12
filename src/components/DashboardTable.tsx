@@ -1,5 +1,10 @@
 import { useState, useMemo } from 'react'
-import { Transaction, Program } from '@/services/api'
+import {
+  Transaction,
+  Program,
+  ORIGIN_PROGRAM_LABELS,
+  DESTINATION_PROGRAM_LABELS,
+} from '@/services/api'
 import { formatNumber } from '@/lib/format'
 import {
   Table,
@@ -26,7 +31,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, Pencil, Trash2, Filter, X, Download } from 'lucide-react'
+import {
+  MoreVertical,
+  Pencil,
+  Trash2,
+  Filter,
+  X,
+  Download,
+  Sparkles,
+  Calendar,
+  ArrowRight,
+  ShieldAlert,
+} from 'lucide-react'
 import { exportTransactionsToCsv } from '@/lib/exportCsv'
 import { toast } from '@/hooks/use-toast'
 import { useCostScenario, getEffectiveAvgCost } from '@/hooks/use-cost-scenario'
@@ -243,7 +259,7 @@ export default function DashboardTable({
 
       <CardContent className="overflow-x-auto flex-1 p-0">
         <Table>
-          <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
+          <TableHeader className="bg-gradient-to-r from-slate-50 to-sky-50/30 dark:from-slate-900/80 dark:to-slate-900/40">
             <TableRow>
               <TableHead className="pl-6">Data</TableHead>
               <TableHead>Programa</TableHead>
@@ -252,6 +268,7 @@ export default function DashboardTable({
               <TableHead>Pagamento</TableHead>
               <TableHead className="text-right">Saldo Final</TableHead>
               <TableHead className="text-right">Custo Total do Estoque</TableHead>
+              <TableHead>Restrições / Bônus</TableHead>
               {hasActions && <TableHead className="pr-6 w-12" />}
             </TableRow>
           </TableHeader>
@@ -259,7 +276,7 @@ export default function DashboardTable({
             {filteredTransactions.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={hasActions ? 8 : 7}
+                  colSpan={hasActions ? 9 : 8}
                   className="text-center h-24 text-muted-foreground"
                 >
                   {hasActiveFilters
@@ -268,95 +285,168 @@ export default function DashboardTable({
                 </TableCell>
               </TableRow>
             ) : (
-              filteredTransactions.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell className="whitespace-nowrap pl-6 text-muted-foreground text-xs">
-                    {new Date(t.date).toLocaleDateString('pt-BR')}
-                  </TableCell>
-                  <TableCell className="font-medium text-xs">
-                    {t.expand?.program_id?.name || 'Desconhecido'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="secondary"
-                      className="font-normal text-xs bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              filteredTransactions.map((t) => {
+                const hasRestrictions =
+                  t.is_bonus ||
+                  t.miles_expiry_date ||
+                  t.expected_credit_date ||
+                  t.origin_program ||
+                  t.destination_program ||
+                  t.rules
+
+                return (
+                  <TableRow key={t.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40">
+                    <TableCell className="whitespace-nowrap pl-6 text-muted-foreground text-xs font-mono">
+                      {new Date(t.date).toLocaleDateString('pt-BR')}
+                    </TableCell>
+                    <TableCell className="font-semibold text-xs text-foreground">
+                      {t.expand?.program_id?.name || 'Desconhecido'}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="secondary"
+                        className="font-medium text-xs bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700"
+                      >
+                        {typeMap[t.type] || t.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-bold tabular-nums text-xs ${
+                        t.is_credit
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
                     >
-                      {typeMap[t.type] || t.type}
-                    </Badge>
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-semibold tabular-nums text-xs ${
-                      t.is_credit ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    {t.is_credit ? '+' : '-'}
-                    {formatNumber(t.quantity)}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                    {t.payment_method ? (
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">
-                        {paymentMap[t.payment_method] || t.payment_method}
-                      </span>
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground text-xs font-medium">
-                    {formatNumber(t.balance_after)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
-                    {(() => {
-                      const prog =
-                        t.expand?.program_id || (programs || []).find((p) => p.id === t.program_id)
-                      const costPerThousand =
-                        isAlternative && prog
-                          ? getProgramAvgCost(prog)
-                          : t.unit_cost > 0
-                            ? t.unit_cost
-                            : prog
-                              ? prog.avg_cost
-                              : 0
-                      const totalInv = (t.balance_after / 1000) * costPerThousand
-                      return totalInv > 0 ? (
-                        <span
-                          className={
-                            isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
-                          }
-                        >
-                          {`R$ ${totalInv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      {t.is_credit ? '+' : '-'}
+                      {formatNumber(t.quantity)}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                      {t.payment_method ? (
+                        <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium border border-border/50">
+                          {paymentMap[t.payment_method] || t.payment_method}
                         </span>
                       ) : (
                         '—'
-                      )
-                    })()}
-                  </TableCell>
-                  {hasActions && (
-                    <TableCell className="pr-6">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {onEdit && (
-                            <DropdownMenuItem onClick={() => onEdit(t)}>
-                              <Pencil className="w-4 h-4 mr-2" />
-                              Editar
-                            </DropdownMenuItem>
-                          )}
-                          {onDelete && (
-                            <DropdownMenuItem onClick={() => onDelete(t)} className="text-rose-600">
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Excluir
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      )}
                     </TableCell>
-                  )}
-                </TableRow>
-              ))
+                    <TableCell className="text-right tabular-nums text-muted-foreground text-xs font-medium">
+                      {formatNumber(t.balance_after)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
+                      {(() => {
+                        const prog =
+                          t.expand?.program_id ||
+                          (programs || []).find((p) => p.id === t.program_id)
+                        const costPerThousand =
+                          isAlternative && prog
+                            ? getProgramAvgCost(prog)
+                            : t.unit_cost > 0
+                              ? t.unit_cost
+                              : prog
+                                ? prog.avg_cost
+                                : 0
+                        const totalInv = (t.balance_after / 1000) * costPerThousand
+                        return totalInv > 0 ? (
+                          <span
+                            className={
+                              isAlternative
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-foreground'
+                            }
+                          >
+                            {`R$ ${totalInv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          </span>
+                        ) : (
+                          '—'
+                        )
+                      })()}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground max-w-[240px]">
+                      {hasRestrictions ? (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {t.is_bonus && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 h-4 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 flex items-center gap-0.5"
+                              title={t.bonus_description || 'Movimentação com bônus'}
+                            >
+                              <Sparkles className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                              <span>{t.bonus_description ? t.bonus_description : 'Bônus'}</span>
+                            </Badge>
+                          )}
+                          {t.miles_expiry_date && (
+                            <span
+                              className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800"
+                              title={`Validade: ${new Date(t.miles_expiry_date).toLocaleDateString('pt-BR')}`}
+                            >
+                              <Calendar className="w-2.5 h-2.5" />
+                              <span>
+                                Exp: {new Date(t.miles_expiry_date).toLocaleDateString('pt-BR')}
+                              </span>
+                            </span>
+                          )}
+                          {t.expected_credit_date && (
+                            <span
+                              className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                              title={`Previsão de crédito: ${new Date(t.expected_credit_date).toLocaleDateString('pt-BR')}`}
+                            >
+                              <span>
+                                Prev: {new Date(t.expected_credit_date).toLocaleDateString('pt-BR')}
+                              </span>
+                            </span>
+                          )}
+                          {(t.origin_program || t.destination_program) && (
+                            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200">
+                              <span>
+                                {t.origin_program
+                                  ? ORIGIN_PROGRAM_LABELS[t.origin_program] || t.origin_program
+                                  : '—'}
+                              </span>
+                              <ArrowRight className="w-2.5 h-2.5" />
+                              <span>
+                                {t.destination_program
+                                  ? DESTINATION_PROGRAM_LABELS[t.destination_program] ||
+                                    t.destination_program
+                                  : '—'}
+                              </span>
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </TableCell>
+                    {hasActions && (
+                      <TableCell className="pr-6">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {onEdit && (
+                              <DropdownMenuItem onClick={() => onEdit(t)}>
+                                <Pencil className="w-4 h-4 mr-2" />
+                                Editar
+                              </DropdownMenuItem>
+                            )}
+                            {onDelete && (
+                              <DropdownMenuItem
+                                onClick={() => onDelete(t)}
+                                className="text-rose-600"
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Excluir
+                              </DropdownMenuItem>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )
+              })
             )}
           </TableBody>
         </Table>

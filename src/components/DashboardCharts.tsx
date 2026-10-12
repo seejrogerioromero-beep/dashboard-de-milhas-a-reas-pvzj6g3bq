@@ -104,16 +104,20 @@ export function HistoryChart({
   })()
 
   return (
-    <Card className="bg-white border-slate-200">
-      <CardHeader>
-        <CardTitle className="text-base font-semibold text-slate-900">Evolução do Saldo</CardTitle>
+    <Card className="bg-card border-border shadow-subtle overflow-hidden">
+      <div className="h-1 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-sky-400" />
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base font-bold text-foreground flex items-center justify-between">
+          <span>Evolução do Saldo</span>
+          <span className="text-xs font-normal text-muted-foreground">Histórico mensal</span>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <ChartContainer
           config={{
             total: {
               label: 'Total de Milhas',
-              color: 'hsl(var(--primary))',
+              color: '#2563eb',
             },
           }}
           className="h-[300px] w-full"
@@ -121,8 +125,8 @@ export function HistoryChart({
           <AreaChart data={historyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="fillTotal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                <stop offset="5%" stopColor="#2563eb" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
@@ -146,10 +150,10 @@ export function HistoryChart({
             <Area
               type="monotone"
               dataKey="total"
-              stroke="hsl(var(--primary))"
-              strokeWidth={2}
+              stroke="#2563eb"
+              strokeWidth={2.5}
               fill="url(#fillTotal)"
-              activeDot={{ r: 4, fill: 'hsl(var(--primary))' }}
+              activeDot={{ r: 5, fill: '#2563eb', stroke: '#fff', strokeWidth: 2 }}
             />
           </AreaChart>
         </ChartContainer>
@@ -173,13 +177,18 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
   }, [programs, getProgramAvgCost])
 
   return (
-    <Card className="bg-white border-slate-200">
-      <CardHeader>
-        <CardTitle className="text-base font-semibold text-slate-900 flex items-center justify-between">
+    <Card className="bg-card border-border shadow-subtle overflow-hidden">
+      <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base font-bold text-foreground flex items-center justify-between">
           <span>Custo Médio por Programa (R$ / milheiro)</span>
-          {isAlternative && (
-            <span className="text-xs font-normal text-amber-600 dark:text-amber-500">
-              (Cenário Alternativo)
+          {isAlternative ? (
+            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded">
+              Cenário Alternativo
+            </span>
+          ) : (
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded">
+              Custo Oficial
             </span>
           )}
         </CardTitle>
@@ -189,7 +198,7 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
           config={{
             cost: {
               label: 'R$ / milheiro',
-              color: 'hsl(var(--primary))',
+              color: '#0d9488',
             },
           }}
           className="h-[300px] w-full"
@@ -228,7 +237,7 @@ export function CostComparisonChart({ programs }: { programs: Program[] }) {
                 />
               }
             />
-            <Bar dataKey="cost" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={24} />
+            <Bar dataKey="cost" fill="#0d9488" radius={[0, 6, 6, 0]} barSize={22} />
           </BarChart>
         </ChartContainer>
       </CardContent>

@@ -7,6 +7,8 @@ import {
   deleteTransaction,
   type Program,
   type Transaction,
+  ORIGIN_PROGRAM_LABELS,
+  DESTINATION_PROGRAM_LABELS,
 } from '@/services/api'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { decryptSensitiveText } from '@/lib/crypto'
@@ -65,6 +67,9 @@ import {
   Target,
   ExternalLink,
   Info,
+  Sparkles,
+  ArrowRight,
+  ShieldAlert,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -365,29 +370,33 @@ export default function ProgramDetail() {
         </div>
       )}
 
-      {/* Resumo financeiro e métricas do programa */}
+      {/* Resumo financeiro e métricas do programa com gradientes elegantes */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 xl:gap-6">
-        <div className="p-6 bg-slate-900 text-white dark:bg-white dark:text-slate-900 rounded-2xl shadow-elevation">
-          <span className="text-xs font-semibold opacity-80 uppercase tracking-wider">
+        <div className="p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white rounded-2xl shadow-elevation relative overflow-hidden border border-indigo-900/40">
+          <span className="text-xs font-bold text-sky-200/90 uppercase tracking-wider">
             Saldo Atual
           </span>
-          <div className="text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums">
+          <div className="text-3xl sm:text-4xl font-black mt-2 tracking-tight tabular-nums">
             {formatNumber(program.balance)}
             <span className="text-sm font-normal opacity-70 ml-1.5">milhas/pts</span>
           </div>
         </div>
 
-        <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+        <div className="p-6 bg-gradient-to-br from-card to-amber-50/20 dark:to-amber-950/10 border border-border rounded-2xl shadow-subtle">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
             <span>Custo Médio (R$ / milheiro)</span>
-            {isAlternative && (
+            {isAlternative ? (
               <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
                 CENÁRIO ALTERNATIVO
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-1.5 py-0.5 rounded">
+                OFICIAL
               </span>
             )}
           </span>
           <div
-            className={`text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums ${
+            className={`text-3xl sm:text-4xl font-black mt-2 tracking-tight tabular-nums ${
               isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
             }`}
           >
@@ -396,8 +405,8 @@ export default function ProgramDetail() {
           </div>
         </div>
 
-        <div className="p-6 bg-card border border-border rounded-2xl shadow-subtle">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+        <div className="p-6 bg-gradient-to-br from-card to-emerald-50/20 dark:to-emerald-950/10 border border-border rounded-2xl shadow-subtle">
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
             <span>Custo Total do Estoque</span>
             {isAlternative && (
               <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
@@ -406,8 +415,10 @@ export default function ProgramDetail() {
             )}
           </span>
           <div
-            className={`text-3xl sm:text-4xl font-extrabold mt-2 tracking-tight tabular-nums ${
-              isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+            className={`text-3xl sm:text-4xl font-black mt-2 tracking-tight tabular-nums ${
+              isAlternative
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
             {formatCurrency(getProgramInventoryValue(program))}
@@ -728,7 +739,8 @@ export default function ProgramDetail() {
                 <TableHead className="text-right">R$ / Milheiro</TableHead>
                 <TableHead className="text-right">Saldo Acumulado</TableHead>
                 <TableHead className="text-right">Custo Total do Estoque</TableHead>
-                <TableHead>Regras & Validade</TableHead>
+                <TableHead>Restrições / Bônus</TableHead>
+                <TableHead>Regras da Movimentação</TableHead>
                 <TableHead>Observações</TableHead>
                 <TableHead className="pr-6 w-12" />
               </TableRow>
@@ -736,121 +748,191 @@ export default function ProgramDetail() {
             <TableBody>
               {transactions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center h-24 text-muted-foreground">
+                  <TableCell colSpan={11} className="text-center h-24 text-muted-foreground">
                     Nenhuma movimentação registrada para este programa.
                   </TableCell>
                 </TableRow>
               ) : (
-                transactions.map((tx) => (
-                  <TableRow key={tx.id}>
-                    <TableCell className="whitespace-nowrap pl-6 text-muted-foreground text-xs">
-                      {new Date(tx.date).toLocaleDateString('pt-BR')}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="secondary"
-                        className="font-normal text-xs bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                transactions.map((tx) => {
+                  const hasRestrictions =
+                    tx.is_bonus ||
+                    tx.miles_expiry_date ||
+                    tx.expected_credit_date ||
+                    tx.origin_program ||
+                    tx.destination_program
+
+                  return (
+                    <TableRow
+                      key={tx.id}
+                      className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40"
+                    >
+                      <TableCell className="whitespace-nowrap pl-6 text-muted-foreground text-xs font-mono">
+                        {new Date(tx.date).toLocaleDateString('pt-BR')}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="secondary"
+                          className="font-medium text-xs bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200/60 dark:border-slate-700"
+                        >
+                          {TYPE_MAP[tx.type] || tx.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className={`text-right font-bold tabular-nums text-xs ${
+                          tx.is_credit
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
                       >
-                        {TYPE_MAP[tx.type] || tx.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className={`text-right font-semibold tabular-nums text-xs ${
-                        tx.is_credit ? 'text-emerald-600' : 'text-rose-600'
-                      }`}
-                    >
-                      {tx.is_credit ? '+' : '-'}
-                      {formatNumber(tx.quantity)}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {tx.payment_method ? (
-                        <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px]">
-                          {PAYMENT_MAP[tx.payment_method] || tx.payment_method}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs text-muted-foreground">
-                      {tx.unit_cost > 0 ? formatCurrency(tx.unit_cost) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs font-medium text-foreground">
-                      {formatNumber(tx.balance_after)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
-                      {(() => {
-                        const effCost = isAlternative
-                          ? getProgramAvgCost(program)
-                          : tx.unit_cost > 0
-                            ? tx.unit_cost
-                            : program.avg_cost || 0
-                        const totalInv = (tx.balance_after / 1000) * effCost
-                        return (
-                          <span
-                            className={
-                              isAlternative
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-foreground'
-                            }
-                          >
-                            {formatCurrency(totalInv)}
+                        {tx.is_credit ? '+' : '-'}
+                        {formatNumber(tx.quantity)}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {tx.payment_method ? (
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium border border-border/50">
+                            {PAYMENT_MAP[tx.payment_method] || tx.payment_method}
                           </span>
-                        )
-                      })()}
-                    </TableCell>
-                    <TableCell
-                      className="text-xs text-muted-foreground max-w-xs truncate"
-                      title={tx.rules || ''}
-                    >
-                      {tx.rules ? (
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">
-                          {tx.rules}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell
-                      className="text-xs text-muted-foreground max-w-xs truncate"
-                      title={tx.notes || ''}
-                    >
-                      {tx.notes || '—'}
-                    </TableCell>
-                    <TableCell className="pr-6">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => {
-                              setEditTx(tx)
-                              setTxDialog(true)
-                            }}
-                          >
-                            <Pencil className="w-4 h-4 mr-2" />
-                            Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              setDeleteTarget({
-                                type: 'transaction',
-                                id: tx.id,
-                                name: 'movimentação',
-                              })
-                            }
-                            className="text-rose-600"
-                          >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs text-muted-foreground">
+                        {tx.unit_cost > 0 ? formatCurrency(tx.unit_cost) : '—'}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs font-medium text-foreground">
+                        {formatNumber(tx.balance_after)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-xs font-semibold text-foreground">
+                        {(() => {
+                          const effCost = isAlternative
+                            ? getProgramAvgCost(program)
+                            : tx.unit_cost > 0
+                              ? tx.unit_cost
+                              : program.avg_cost || 0
+                          const totalInv = (tx.balance_after / 1000) * effCost
+                          return (
+                            <span
+                              className={
+                                isAlternative
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-foreground'
+                              }
+                            >
+                              {formatCurrency(totalInv)}
+                            </span>
+                          )
+                        })()}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground max-w-[220px]">
+                        {hasRestrictions ? (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {tx.is_bonus && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] px-1.5 py-0 h-4 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 flex items-center gap-0.5"
+                                title={tx.bonus_description || 'Movimentação com bônus'}
+                              >
+                                <Sparkles className="w-2.5 h-2.5 text-amber-500 shrink-0" />
+                                <span>{tx.bonus_description ? tx.bonus_description : 'Bônus'}</span>
+                              </Badge>
+                            )}
+                            {tx.miles_expiry_date && (
+                              <span
+                                className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800"
+                                title={`Validade: ${new Date(tx.miles_expiry_date).toLocaleDateString('pt-BR')}`}
+                              >
+                                <Calendar className="w-2.5 h-2.5" />
+                                <span>
+                                  Exp: {new Date(tx.miles_expiry_date).toLocaleDateString('pt-BR')}
+                                </span>
+                              </span>
+                            )}
+                            {tx.expected_credit_date && (
+                              <span
+                                className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                                title={`Previsão de crédito: ${new Date(tx.expected_credit_date).toLocaleDateString('pt-BR')}`}
+                              >
+                                <span>
+                                  Prev:{' '}
+                                  {new Date(tx.expected_credit_date).toLocaleDateString('pt-BR')}
+                                </span>
+                              </span>
+                            )}
+                            {(tx.origin_program || tx.destination_program) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200">
+                                <span>
+                                  {tx.origin_program
+                                    ? ORIGIN_PROGRAM_LABELS[tx.origin_program] || tx.origin_program
+                                    : '—'}
+                                </span>
+                                <ArrowRight className="w-2.5 h-2.5" />
+                                <span>
+                                  {tx.destination_program
+                                    ? DESTINATION_PROGRAM_LABELS[tx.destination_program] ||
+                                      tx.destination_program
+                                    : '—'}
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
+                      <TableCell
+                        className="text-xs text-muted-foreground max-w-xs truncate"
+                        title={tx.rules || ''}
+                      >
+                        {tx.rules ? (
+                          <span className="text-slate-700 dark:text-slate-300 font-medium">
+                            {tx.rules}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
+                      <TableCell
+                        className="text-xs text-muted-foreground max-w-xs truncate"
+                        title={tx.notes || ''}
+                      >
+                        {tx.notes || '—'}
+                      </TableCell>
+                      <TableCell className="pr-6">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setEditTx(tx)
+                                setTxDialog(true)
+                              }}
+                            >
+                              <Pencil className="w-4 h-4 mr-2" />
+                              Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setDeleteTarget({
+                                  type: 'transaction',
+                                  id: tx.id,
+                                  name: 'movimentação',
+                                })
+                              }
+                              className="text-rose-600"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Excluir
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
               )}
             </TableBody>
           </Table>

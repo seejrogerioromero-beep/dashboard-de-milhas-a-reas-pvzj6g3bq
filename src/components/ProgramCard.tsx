@@ -10,25 +10,72 @@ export function ProgramCard({ program, className }: { program: Program; classNam
   const hasAlert = !!program.alert_message
   const { getProgramAvgCost, getProgramInventoryValue, isAlternative } = useCostScenario()
 
+  const getProgramStyle = (slug?: string, name?: string) => {
+    const s = (slug || name || '').toLowerCase()
+    if (s.includes('latam')) {
+      return {
+        bar: 'bg-gradient-to-r from-red-600 via-rose-500 to-red-600',
+        iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+      }
+    }
+    if (s.includes('smiles')) {
+      return {
+        bar: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
+        iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+      }
+    }
+    if (s.includes('azul')) {
+      return {
+        bar: 'bg-gradient-to-r from-sky-500 via-blue-600 to-cyan-500',
+        iconBg: 'bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400',
+      }
+    }
+    if (s.includes('livelo')) {
+      return {
+        bar: 'bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600',
+        iconBg: 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400',
+      }
+    }
+    if (s.includes('esfera')) {
+      return {
+        bar: 'bg-gradient-to-r from-red-600 via-red-500 to-amber-600',
+        iconBg: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400',
+      }
+    }
+    return {
+      bar: 'bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-500',
+      iconBg: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+    }
+  }
+
+  const pStyle = getProgramStyle(program.slug, program.name)
+
   return (
     <Card
       className={cn(
-        'overflow-hidden hover:shadow-elevation transition-shadow duration-300 relative group bg-white',
+        'overflow-hidden hover:shadow-lg transition-all duration-300 relative group bg-card border-border/80 rounded-xl',
         className,
       )}
     >
-      {hasAlert && <div className="absolute top-0 left-0 w-full h-1 bg-amber-500" />}
+      <div className={`h-1.5 w-full ${pStyle.bar}`} />
+      {hasAlert && <div className="absolute top-1.5 left-0 w-full h-0.5 bg-amber-500" />}
       <CardContent className="p-5 flex flex-col gap-4">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300">
-              <Plane className="w-5 h-5 text-slate-600" />
+            <div
+              className={`w-10 h-10 rounded-xl ${pStyle.iconBg} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300 shadow-sm`}
+            >
+              <Plane className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-slate-900">{program.name}</h3>
-              <p className="text-sm text-slate-500">
+              <h3 className="font-bold text-foreground leading-none">{program.name}</h3>
+              <p className="text-xs text-muted-foreground mt-1">
                 R$ / milheiro:{' '}
-                <span className={isAlternative ? 'text-amber-600 font-semibold' : ''}>
+                <span
+                  className={
+                    isAlternative ? 'text-amber-600 font-semibold' : 'font-medium text-foreground'
+                  }
+                >
                   {formatCurrency(getProgramAvgCost(program))}
                 </span>
                 {isAlternative && <span className="text-xs text-amber-600 ml-1">(alt)</span>}
@@ -38,14 +85,13 @@ export function ProgramCard({ program, className }: { program: Program; classNam
           {hasAlert && (
             <Badge
               variant="outline"
-              className="bg-amber-50 text-amber-600 border-amber-200 gap-1 pl-1.5 hidden sm:flex"
+              className="bg-amber-50 text-amber-700 border-amber-200 gap-1 pl-1.5"
             >
-              <AlertTriangle className="w-3 h-3" />
+              <AlertTriangle className="w-3 h-3 text-amber-600" />
               Alerta
             </Badge>
           )}
         </div>
-
         <div>
           <div className="flex justify-between items-baseline mb-1">
             <p className="text-sm font-medium text-slate-500">Saldo Atual</p>

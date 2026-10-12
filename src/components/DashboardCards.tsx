@@ -77,6 +77,96 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
     }
   }
 
+  const getProgramTheme = (slug?: string, name?: string) => {
+    const s = (slug || name || '').toLowerCase()
+    if (s.includes('latam')) {
+      return {
+        accent: 'from-red-500 to-rose-600',
+        badge:
+          'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+        iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+        borderTop: 'bg-gradient-to-r from-red-600 via-rose-500 to-red-600',
+      }
+    }
+    if (s.includes('smiles')) {
+      return {
+        accent: 'from-amber-500 to-orange-500',
+        badge:
+          'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+        borderTop: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
+      }
+    }
+    if (s.includes('azul')) {
+      return {
+        accent: 'from-sky-500 to-blue-600',
+        badge:
+          'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+        iconBg: 'bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400',
+        borderTop: 'bg-gradient-to-r from-sky-500 via-blue-600 to-cyan-500',
+      }
+    }
+    if (s.includes('livelo')) {
+      return {
+        accent: 'from-pink-500 to-rose-500',
+        badge:
+          'bg-pink-50 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300 border-pink-200 dark:border-pink-800',
+        iconBg: 'bg-pink-100 text-pink-600 dark:bg-pink-950/60 dark:text-pink-400',
+        borderTop: 'bg-gradient-to-r from-pink-500 via-rose-500 to-purple-600',
+      }
+    }
+    if (s.includes('esfera')) {
+      return {
+        accent: 'from-red-600 to-red-700',
+        badge:
+          'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border-red-200 dark:border-red-800',
+        iconBg: 'bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400',
+        borderTop: 'bg-gradient-to-r from-red-600 via-red-500 to-amber-600',
+      }
+    }
+    if (s.includes('tap')) {
+      return {
+        accent: 'from-emerald-500 to-teal-600',
+        badge:
+          'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        iconBg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+        borderTop: 'bg-gradient-to-r from-emerald-500 via-teal-500 to-green-600',
+      }
+    }
+    if (s.includes('aadvantage') || s.includes('american')) {
+      return {
+        accent: 'from-blue-600 to-indigo-700',
+        badge:
+          'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+        iconBg: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+        borderTop: 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-500',
+      }
+    }
+    if (s.includes('iberia')) {
+      return {
+        accent: 'from-amber-600 to-red-600',
+        badge:
+          'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+        borderTop: 'bg-gradient-to-r from-red-600 via-amber-500 to-yellow-500',
+      }
+    }
+    if (s.includes('accor')) {
+      return {
+        accent: 'from-slate-700 to-amber-600',
+        badge: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border-slate-300',
+        iconBg: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200',
+        borderTop: 'bg-gradient-to-r from-slate-700 via-amber-600 to-slate-800',
+      }
+    }
+    return {
+      accent: 'from-blue-500 to-indigo-600',
+      badge: 'bg-primary/10 text-primary border-primary/20',
+      iconBg: 'bg-primary/10 text-primary',
+      borderTop: 'bg-gradient-to-r from-blue-600 via-indigo-500 to-sky-500',
+    }
+  }
+
   const getTypeIcon = (type: string) => {
     if (type === 'cartão de crédito') return <CreditCard className="w-4 h-4 text-purple-600" />
     if (type === 'banco') return <Building2 className="w-4 h-4 text-blue-600" />
@@ -97,23 +187,33 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
           p.passport_number ||
           p.visa_number
 
+        const theme = getProgramTheme(p.slug, p.name)
+
         return (
           <Card
             key={p.id}
-            className="group transition-all duration-200 bg-surface border-border overflow-hidden relative flex flex-col"
+            className="group transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 bg-card border-border/80 overflow-hidden relative flex flex-col rounded-xl"
           >
-            <CardHeader className="flex flex-row items-center justify-between pb-2 bg-slate-50/50 dark:bg-slate-900/50 border-b">
+            {/* Barra colorida no topo do card específica da identidade do programa */}
+            <div className={`h-1.5 w-full ${theme.borderTop}`} />
+
+            <CardHeader className="flex flex-row items-center justify-between pb-2 bg-gradient-to-b from-slate-50/70 to-transparent dark:from-slate-900/60 dark:to-transparent border-b border-border/60">
               <CardTitle
                 onClick={() => navigate(`/programas/${p.id}`)}
-                className="text-base font-bold flex items-center gap-2 truncate cursor-pointer hover:text-primary transition-colors"
+                className="text-base font-bold flex items-center gap-2.5 truncate cursor-pointer hover:text-primary transition-colors"
                 title="Clique para ver o histórico e detalhes do programa"
               >
-                {getTypeIcon(p.type)}
+                <div className={`p-1.5 rounded-lg ${theme.iconBg} shrink-0 shadow-sm`}>
+                  {getTypeIcon(p.type)}
+                </div>
                 <span className="truncate">{p.name}</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 transition-opacity" />
               </CardTitle>
               <div className="flex items-center gap-1">
-                <Badge variant="secondary" className="text-xs uppercase font-medium">
+                <Badge
+                  variant="outline"
+                  className={`text-[11px] uppercase font-semibold border ${theme.badge}`}
+                >
                   {p.type || 'aéreo'}
                 </Badge>
                 <DropdownMenu>
