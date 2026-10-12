@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-12T12:57:00.155Z",
+  "generatedAt": "2026-10-12T13:59:04.734Z",
   "collections": [
     {
       "name": "users",
@@ -200,12 +200,6 @@
         {
           "name": "target_miles",
           "type": "number",
-          "required": false,
-          "system": false
-        },
-        {
-          "name": "login_url",
-          "type": "url",
           "required": false,
           "system": false
         },

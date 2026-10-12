@@ -64,6 +64,7 @@ import {
   MoreVertical,
   Target,
   ExternalLink,
+  Info,
 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -202,6 +203,11 @@ export default function ProgramDetail() {
       setDeleteTarget(null)
     }
   }
+
+  // Identifica se o programa possui apenas o saldo inicial consolidado como ponto de partida
+  const isOnlyInitialBalance = useMemo(() => {
+    return transactions.length === 1 && transactions[0]?.type === 'saldo_inicial'
+  }, [transactions])
 
   // Gráfico de evolução do saldo acumulado ao longo do tempo (ordem cronológica)
   const chartData = useMemo(() => {
@@ -466,12 +472,26 @@ export default function ProgramDetail() {
       {/* Gráfico de Evolução do Saldo ao Longo do Tempo */}
       <Card className="shadow-subtle bg-card">
         <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold">
-            Evolução do Saldo ao Longo do Tempo
-          </CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Histórico baseado nas movimentações registradas neste programa
-          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-semibold">
+                Evolução do Saldo ao Longo do Tempo
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                {isOnlyInitialBalance
+                  ? 'Ponto de partida consolidado. O gráfico passará a exibir evolução contínua conforme novas movimentações forem registradas.'
+                  : 'Histórico baseado nas movimentações registradas neste programa'}
+              </p>
+            </div>
+            {isOnlyInitialBalance && (
+              <Badge
+                variant="outline"
+                className="text-xs text-muted-foreground border-border bg-slate-50 dark:bg-slate-900/60 w-fit font-normal"
+              >
+                Ponto de partida consolidado
+              </Badge>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {chartData.length === 0 ? (
@@ -656,9 +676,9 @@ export default function ProgramDetail() {
       {/* Lista de Movimentações deste Programa */}
       <Card className="shadow-subtle bg-card">
         <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+          <div className="space-y-1">
             <CardTitle className="text-base font-semibold">Movimentações do Programa</CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground">
               {transactions.length} movimentação(ões) registrada(s)
             </p>
           </div>
@@ -686,6 +706,17 @@ export default function ProgramDetail() {
             </Button>
           </div>
         </CardHeader>
+        {isOnlyInitialBalance && (
+          <div className="mx-6 mt-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-border/70 flex items-start sm:items-center gap-2.5 text-xs text-muted-foreground">
+            <Info className="w-4 h-4 text-primary shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              <strong>Histórico inicia no saldo atual:</strong> este programa utiliza o saldo
+              consolidado como ponto de partida. Registre novas movimentações para construir o
+              histórico daqui em diante.
+            </span>
+          </div>
+        )}
+
         <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader className="bg-slate-50 dark:bg-slate-900/50">
