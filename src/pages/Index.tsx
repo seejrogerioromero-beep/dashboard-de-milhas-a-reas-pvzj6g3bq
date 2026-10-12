@@ -12,6 +12,7 @@ import {
 import DashboardCards from '@/components/DashboardCards'
 import DashboardTable from '@/components/DashboardTable'
 import DashboardCharts from '@/components/DashboardCharts'
+import { ExpiryPanel } from '@/components/ExpiryPanel'
 import { ProgramFormDialog } from '@/components/ProgramFormDialog'
 import { TransactionFormDialog } from '@/components/TransactionFormDialog'
 import { Button } from '@/components/ui/button'
@@ -457,6 +458,9 @@ export default function Index() {
         </CardContent>
       </Card>
 
+      {/* PAINEL DE MILHAS A VENCER */}
+      <ExpiryPanel programs={filteredPrograms} transactions={filteredTransactions} />
+
       <div>
         <h3 className="text-xl font-bold mb-4">
           {selectedPerson === 'all'
@@ -465,6 +469,7 @@ export default function Index() {
         </h3>
         <DashboardCards
           programs={filteredPrograms}
+          transactions={filteredTransactions}
           onEdit={handleEditProgram}
           onDelete={handleDeleteProgram}
         />

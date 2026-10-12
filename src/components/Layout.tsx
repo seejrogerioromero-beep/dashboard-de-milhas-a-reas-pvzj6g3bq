@@ -1,6 +1,14 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
-import { Plane, LayoutDashboard, List, Settings, LogOut, User as UserIcon } from 'lucide-react'
+import {
+  Plane,
+  LayoutDashboard,
+  List,
+  Settings,
+  LogOut,
+  User as UserIcon,
+  Calculator,
+} from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   SidebarProvider,
@@ -57,6 +65,13 @@ export default function Layout() {
                   <SidebarMenuButton asChild isActive={isCurrent('/transactions')}>
                     <Link to="/transactions">
                       <List className="mr-2" /> Movimentações
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isCurrent('/simulator')}>
+                    <Link to="/simulator">
+                      <Calculator className="mr-2" /> Simulador (Milhas x R$)
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

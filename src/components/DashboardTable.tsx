@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Transaction,
   Program,
@@ -300,7 +301,12 @@ export default function DashboardTable({
                       {new Date(t.date).toLocaleDateString('pt-BR')}
                     </TableCell>
                     <TableCell className="font-semibold text-xs text-foreground">
-                      {t.expand?.program_id?.name || 'Desconhecido'}
+                      <Link
+                        to={`/programas/${t.program_id}`}
+                        className="hover:underline hover:text-primary transition-colors"
+                      >
+                        {t.expand?.program_id?.name || 'Desconhecido'}
+                      </Link>
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -367,11 +373,15 @@ export default function DashboardTable({
                           {t.is_bonus && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] px-1.5 py-0 h-4 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700 flex items-center gap-0.5"
+                              className="text-[10px] px-1.5 py-0 h-4 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-700 flex items-center gap-0.5"
                               title={t.bonus_description || 'Movimentação com bônus'}
                             >
-                              <Sparkles className="w-2.5 h-2.5 text-amber-500 shrink-0" />
-                              <span>{t.bonus_description ? t.bonus_description : 'Bônus'}</span>
+                              <Sparkles className="w-2.5 h-2.5 text-sky-500 shrink-0" />
+                              <span>
+                                {t.bonus_quantity
+                                  ? `+${formatNumber(t.bonus_quantity)} bônus`
+                                  : t.bonus_description || 'Bônus'}
+                              </span>
                             </Badge>
                           )}
                           {t.miles_expiry_date && (

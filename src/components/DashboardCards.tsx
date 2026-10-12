@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Program } from '@/services/api'
+import { Program, Transaction } from '@/services/api'
 import { formatCurrency, formatNumber } from '@/lib/format'
+import { formatDate } from '@/lib/formatters'
 import { decryptSensitiveText } from '@/lib/crypto'
 import { useCostScenario } from '@/hooks/use-cost-scenario'
 import {
@@ -21,6 +22,9 @@ import {
   FileText,
   ExternalLink,
   Target,
+  Clock,
+  CheckCircle2,
+  Hourglass,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -34,11 +38,17 @@ import {
 
 interface DashboardCardsProps {
   programs?: Program[] | null
+  transactions?: Transaction[] | null
   onEdit?: (program: Program) => void
   onDelete?: (program: Program) => void
 }
 
-export default function DashboardCards({ programs, onEdit, onDelete }: DashboardCardsProps) {
+export default function DashboardCards({
+  programs,
+  transactions = [],
+  onEdit,
+  onDelete,
+}: DashboardCardsProps) {
   const safePrograms = programs ?? []
   const navigate = useNavigate()
   const { getProgramAvgCost, getProgramInventoryValue, isAlternative } = useCostScenario()
@@ -230,18 +240,6 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                     <DropdownMenuItem onClick={() => navigate(`/programas/${p.id}`)}>
                       <ExternalLink className="w-4 h-4 mr-2" /> Ver Detalhes & Histórico
                     </DropdownMenuItem>
-                    {p.login_url && (
-                      <DropdownMenuItem asChild>
-                        <a
-                          href={p.login_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center cursor-pointer"
-                        >
-                          <ExternalLink className="w-4 h-4 mr-2 text-primary" /> Abrir Login
-                        </a>
-                      </DropdownMenuItem>
-                    )}
                     {onEdit && (
                       <DropdownMenuItem onClick={() => onEdit(p)}>
                         <Pencil className="w-4 h-4 mr-2" /> Editar / Configurar
@@ -259,56 +257,189 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
 
             <CardContent className="pt-4 flex-1 flex flex-col justify-between">
               <div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium text-muted-foreground mb-1">
-                    Saldo Atual
-                  </span>
-                  <div className="text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-                    {formatNumber(p.balance)}
-                    <span className="text-sm font-normal text-muted-foreground ml-1">pts</span>
-                  </div>
-                </div>
+                {/* SALDO CONSOLIDADO, DISPONÍVEL E PENDENTE */}
+                {(() => {
+                  const available =
+                    p.balance_available !== undefined ? p.balance_available : p.balance
+                  const pending = p.balance_pending || 0
 
-                <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
-                      Custo Médio (R$ / milheiro)
-                      {isAlternative && (
-                        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold lowercase">
-                          (alt)
+                  // Buscar a data prevista da próxima transação pendente se houver
+                  const pendingTxs = (transactions || []).filter(
+                    (t) =>
+                      t.program_id === p.id &&
+                      t.is_credit &&
+                      t.expected_credit_date &&
+                      new Date(t.expected_credit_date) > new Date(),
+                  )
+                  const nextExpectedDate =
+                    pendingTxs.length > 0
+                      ? pendingTxs.sort(
+                          (a, b) =>
+                            new Date(a.expected_credit_date as string).getTime() -
+                            new Date(b.expected_credit_date as string).getTime(),
+                        )[0].expected_credit_date
+                      : null
+
+                  // Buscar a milha a vencer mais próxima
+                  let closestExpiryDate: string | null = null
+                  const nowTime = Date.now()
+
+                  // Transações com vencimento
+                  const progTxs = (transactions || []).filter(
+                    (t) =>
+                      t.program_id === p.id &&
+                      t.is_credit &&
+                      t.miles_expiry_date &&
+                      new Date(t.miles_expiry_date).getTime() > nowTime,
+                  )
+                  if (progTxs.length > 0) {
+                    progTxs.sort(
+                      (a, b) =>
+                        new Date(a.miles_expiry_date as string).getTime() -
+                        new Date(b.miles_expiry_date as string).getTime(),
+                    )
+                    closestExpiryDate = progTxs[0].miles_expiry_date || null
+                  } else if (
+                    p.miles_expiry_date &&
+                    new Date(p.miles_expiry_date).getTime() > nowTime
+                  ) {
+                    closestExpiryDate = p.miles_expiry_date
+                  }
+
+                  let expiryBadge = null
+                  if (closestExpiryDate) {
+                    const days = Math.ceil(
+                      (new Date(closestExpiryDate).getTime() - nowTime) / (1000 * 60 * 60 * 24),
+                    )
+                    if (days <= 30) {
+                      expiryBadge = (
+                        <span className="text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-rose-500 animate-pulse" />
+                          {formatDate(closestExpiryDate)} ({days}d)
                         </span>
-                      )}
-                    </span>
-                    <span
-                      className={`font-semibold ${
-                        isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
-                      }`}
-                    >
-                      {formatCurrency(getProgramAvgCost(p))}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-xs uppercase tracking-wider mb-1">
-                      Custo Total do Estoque
-                      {isAlternative && (
-                        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold lowercase">
-                          (alt)
+                      )
+                    } else if (days <= 60) {
+                      expiryBadge = (
+                        <span className="text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-amber-500" />
+                          {formatDate(closestExpiryDate)} ({days}d)
                         </span>
-                      )}
-                    </span>
-                    <span
-                      className={`font-semibold ${
-                        isAlternative ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
-                      }`}
-                    >
-                      {formatCurrency(getProgramInventoryValue(p))}
-                    </span>
-                  </div>
-                </div>
+                      )
+                    } else {
+                      expiryBadge = (
+                        <span className="text-foreground font-medium flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-muted-foreground" />
+                          {formatDate(closestExpiryDate)} ({days}d)
+                        </span>
+                      )
+                    }
+                  }
+
+                  return (
+                    <div className="space-y-3">
+                      {/* Saldo Total */}
+                      <div className="flex items-baseline justify-between">
+                        <div>
+                          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+                            Saldo Total
+                          </span>
+                          <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums text-foreground">
+                            {formatNumber(p.balance)}
+                            <span className="text-xs sm:text-sm font-normal text-muted-foreground ml-1">
+                              pts
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Titular */}
+                        {p.holder_name && (
+                          <div className="text-right">
+                            <span className="text-[10px] text-muted-foreground block">Titular</span>
+                            <span className="text-xs font-medium text-foreground truncate max-w-[120px] block">
+                              {p.holder_name.split(' ')[0]}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Divisão: Disponível vs Pendente (Item 2 & 8) */}
+                      <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-border/80">
+                        <div className="space-y-0.5">
+                          <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Disponível
+                          </span>
+                          <span className="text-base sm:text-lg font-extrabold text-foreground tabular-nums block">
+                            {formatNumber(available)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground block">
+                            Já creditado
+                          </span>
+                        </div>
+
+                        <div className="space-y-0.5 border-l border-border/60 pl-2.5">
+                          <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                            <Hourglass className="w-3 h-3" /> A Receber
+                          </span>
+                          <span className="text-base sm:text-lg font-extrabold text-foreground tabular-nums block">
+                            {formatNumber(pending)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground block truncate">
+                            {nextExpectedDate
+                              ? `Prev: ${formatDate(nextExpectedDate)}`
+                              : 'Nenhum pendente'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Linha com Custo Médio Real e Próxima Milha a Vencer (Item 1, 4 & 8) */}
+                      <div className="pt-2 border-t border-border grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <span className="text-muted-foreground block text-[10px] uppercase font-semibold mb-0.5">
+                            Custo Médio Real
+                            {isAlternative && <span className="text-amber-600 ml-1">(alt)</span>}
+                          </span>
+                          <span
+                            className={`font-black text-sm sm:text-base tabular-nums ${
+                              isAlternative
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-foreground'
+                            }`}
+                          >
+                            {formatCurrency(getProgramAvgCost(p))}
+                            <span className="text-[10px] font-normal text-muted-foreground ml-0.5">
+                              /1k
+                            </span>
+                          </span>
+                        </div>
+
+                        <div>
+                          <span className="text-muted-foreground block text-[10px] uppercase font-semibold mb-0.5">
+                            Próximo Vencimento
+                          </span>
+                          <div className="text-xs">
+                            {expiryBadge || (
+                              <span className="text-muted-foreground font-normal">
+                                Sem data prevista
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Estoque Total em R$ */}
+                      <div className="flex items-center justify-between text-[11px] pt-1 text-muted-foreground">
+                        <span>Valor do estoque ({isAlternative ? 'alt' : 'real'}):</span>
+                        <span className="font-bold text-foreground tabular-nums">
+                          {formatCurrency(getProgramInventoryValue(p))}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })()}
 
                 {/* META DE RESGATE & PROGRESSO */}
                 {Boolean(p.target_miles && p.target_miles > 0) && (
-                  <div className="mt-4 pt-3 border-t border-border">
+                  <div className="mt-3 pt-2.5 border-t border-border">
                     {(() => {
                       const targetMiles = p.target_miles || 0
                       const progressPct = Math.min(
@@ -358,28 +489,16 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                     })()}
                   </div>
                 )}
-
-                {/* Validade informada manualmente (exibição discreta) */}
-                {Boolean(p.miles_expiry_date) && (
-                  <div className="mt-3 pt-2 text-[11px] text-muted-foreground flex items-center justify-between border-t border-border/50">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-muted-foreground" /> Validade:
-                    </span>
-                    <span className="font-medium text-foreground">
-                      {new Date(p.miles_expiry_date as string).toLocaleDateString('pt-BR')}
-                    </span>
-                  </div>
-                )}
               </div>
 
               {/* DETALHES EXPANSÍVEIS (Login protegido, Titular, Passaporte, Visto) */}
-              <div className="mt-4 pt-3 border-t border-border">
+              <div className="mt-3 pt-2.5 border-t border-border">
                 <div className="flex items-center gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => toggleExpand(p.id)}
-                    className="flex-1 text-xs text-muted-foreground hover:text-foreground flex items-center justify-between h-8 px-2"
+                    className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-between h-8 px-2"
                   >
                     <span className="flex items-center gap-1.5 font-medium truncate">
                       <Shield className="w-3.5 h-3.5 shrink-0" />
@@ -393,47 +512,15 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                       <ChevronDown className="w-3.5 h-3.5 shrink-0 ml-1" />
                     )}
                   </Button>
-
-                  {p.login_url && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      className="h-8 px-2.5 text-xs text-primary border-primary/30 hover:bg-primary/10 gap-1 shrink-0"
-                    >
-                      <a
-                        href={p.login_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={`Abrir página de login do ${p.name} em outra janela`}
-                      >
-                        <span>Abrir login</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </Button>
-                  )}
                 </div>
 
                 {isExpanded && (
                   <div className="mt-3 p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border text-xs space-y-2.5 animate-in fade-in duration-200">
-                    {/* Login & Senha Criptografada */}
+                    {/* Login & Senha Criptografada (SEM link de login direto) */}
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-foreground flex items-center gap-1">
-                          <User className="w-3 h-3 text-primary" /> Login & Fidelidade
-                        </span>
-                        {p.login_url && (
-                          <a
-                            href={p.login_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline inline-flex items-center gap-1 text-[11px] font-medium"
-                          >
-                            <span>Ir para o site</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                      </div>
+                      <span className="font-semibold text-foreground flex items-center gap-1">
+                        <User className="w-3 h-3 text-primary" /> Login & Fidelidade
+                      </span>
                       <div className="grid grid-cols-2 gap-2 text-muted-foreground">
                         <div>
                           Nº Fidelidade:
@@ -471,7 +558,7 @@ export default function DashboardCards({ programs, onEdit, onDelete }: Dashboard
                       </div>
                       {p.login_url && (
                         <div className="pt-1 text-[11px] text-muted-foreground truncate">
-                          URL: <span className="text-foreground font-mono">{p.login_url}</span>
+                          URL cadastrada: <span className="font-mono">{p.login_url}</span>
                         </div>
                       )}
                     </div>

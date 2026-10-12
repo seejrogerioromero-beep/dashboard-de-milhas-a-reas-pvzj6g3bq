@@ -6,6 +6,8 @@ export interface Program {
   slug: string
   type: string
   balance: number
+  balance_available?: number
+  balance_pending?: number
   avg_cost: number
   total_inventory_value: number
   alert_message: string
@@ -50,6 +52,7 @@ export interface Transaction {
   payment_method?: string
   // Restrições da movimentação
   is_bonus?: boolean
+  bonus_quantity?: number
   bonus_description?: string
   miles_expiry_date?: string
   expected_credit_date?: string
@@ -297,6 +300,7 @@ export interface TransactionInputData {
   payment_method?: string
   balance_after: number
   is_bonus?: boolean
+  bonus_quantity?: number
   bonus_description?: string
   miles_expiry_date?: string | null
   expected_credit_date?: string | null

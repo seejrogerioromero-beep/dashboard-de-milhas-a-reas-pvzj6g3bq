@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-12T14:22:33.017Z",
+  "generatedAt": "2026-10-12T14:38:52.220Z",
   "collections": [
     {
       "name": "users",
@@ -214,6 +214,18 @@
           "type": "number",
           "required": false,
           "system": false
+        },
+        {
+          "name": "balance_available",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "balance_pending",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_programs_slug ON programs (slug, user_id)"]
@@ -359,6 +371,12 @@
           "required": false,
           "system": false,
           "selectValues": ["smiles", "azul", "latam", "tap", "aadvantage", "iberia", "outro"]
+        },
+        {
+          "name": "bonus_quantity",
+          "type": "number",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE INDEX idx_transactions_date ON transactions (date)"]

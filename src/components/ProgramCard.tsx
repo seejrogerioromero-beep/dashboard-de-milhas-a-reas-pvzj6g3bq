@@ -95,14 +95,38 @@ export function ProgramCard({ program, className }: { program: Program; classNam
         <div>
           <div className="flex justify-between items-baseline mb-1">
             <p className="text-sm font-medium text-slate-500">Saldo Atual</p>
-            <p className="text-2xl font-bold text-slate-900 tracking-tight">
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               {formatMiles(program.balance)}
             </p>
           </div>
+
+          <div className="grid grid-cols-2 gap-2 my-2 p-2 rounded bg-slate-50 dark:bg-slate-900/60 border border-border/80 text-xs">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block">
+                Disponível
+              </span>
+              <span className="font-bold text-foreground tabular-nums">
+                {formatMiles(
+                  program.balance_available !== undefined
+                    ? program.balance_available
+                    : program.balance,
+                )}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-400 block">
+                A Receber
+              </span>
+              <span className="font-bold text-foreground tabular-nums">
+                {formatMiles(program.balance_pending || 0)}
+              </span>
+            </div>
+          </div>
+
           <div className="flex justify-between items-center text-sm">
             <span className="text-slate-500">Custo Total do Estoque</span>
             <span
-              className={`font-medium ${isAlternative ? 'text-amber-600 font-semibold' : 'text-slate-700'}`}
+              className={`font-medium ${isAlternative ? 'text-amber-600 font-semibold' : 'text-slate-700 dark:text-slate-300'}`}
             >
               {formatCurrency(getProgramInventoryValue(program))}
             </span>

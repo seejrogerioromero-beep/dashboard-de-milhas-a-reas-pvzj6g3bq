@@ -304,24 +304,7 @@ export default function ProgramDetail() {
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <CostScenarioSelector />
-          {program.login_url && (
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-              className="flex-1 sm:flex-initial text-primary border-primary/30 hover:bg-primary/10 gap-1.5"
-            >
-              <a
-                href={program.login_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Abrir página de login do ${program.name} em outra janela`}
-              >
-                <span>Abrir login</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </Button>
-          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -372,13 +355,40 @@ export default function ProgramDetail() {
 
       {/* Resumo financeiro e métricas do programa com gradientes elegantes */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 xl:gap-6">
-        <div className="p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white rounded-2xl shadow-elevation relative overflow-hidden border border-indigo-900/40">
-          <span className="text-xs font-bold text-sky-200/90 uppercase tracking-wider">
-            Saldo Atual
-          </span>
-          <div className="text-3xl sm:text-4xl font-black mt-2 tracking-tight tabular-nums">
-            {formatNumber(program.balance)}
-            <span className="text-sm font-normal opacity-70 ml-1.5">milhas/pts</span>
+        <div className="p-6 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white rounded-2xl shadow-elevation relative overflow-hidden border border-indigo-900/40 flex flex-col justify-between">
+          <div>
+            <span className="text-xs font-bold text-sky-200/90 uppercase tracking-wider">
+              Saldo Total
+            </span>
+            <div className="text-3xl sm:text-4xl font-black mt-1 tracking-tight tabular-nums">
+              {formatNumber(program.balance)}
+              <span className="text-sm font-normal opacity-70 ml-1.5">pts</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-3 mt-3 border-t border-white/10 text-xs">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-emerald-400 block">
+                Disponível
+              </span>
+              <span className="text-lg font-black text-white tabular-nums block">
+                {formatNumber(
+                  program.balance_available !== undefined
+                    ? program.balance_available
+                    : program.balance,
+                )}
+              </span>
+              <span className="text-[10px] text-sky-200/70">Já creditado</span>
+            </div>
+            <div className="border-l border-white/10 pl-2">
+              <span className="text-[10px] uppercase font-bold text-amber-300 block">
+                A Receber
+              </span>
+              <span className="text-lg font-black text-white tabular-nums block">
+                {formatNumber(program.balance_pending || 0)}
+              </span>
+              <span className="text-[10px] text-sky-200/70">Pendente</span>
+            </div>
           </div>
         </div>
 
@@ -568,38 +578,21 @@ export default function ProgramDetail() {
         {/* Card: Acesso e Credenciais */}
         <Card className="shadow-subtle">
           <CardHeader className="pb-3 border-b">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Shield className="w-4 h-4 text-primary" />
-                Credenciais & Login
-              </CardTitle>
-              {program.login_url && (
-                <a
-                  href={program.login_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-1 text-xs font-medium"
-                >
-                  <span>Acessar portal</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
-            </div>
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <Shield className="w-4 h-4 text-primary" />
+              Credenciais & Fidelidade
+            </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-sm">
             {program.login_url && (
               <div className="flex justify-between items-center py-1 border-b border-border/50">
-                <span className="text-muted-foreground text-xs">Página de Login:</span>
-                <a
-                  href={program.login_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-1 truncate max-w-[220px]"
+                <span className="text-muted-foreground text-xs">Página de Login Cadastrada:</span>
+                <span
+                  className="text-xs font-mono text-muted-foreground truncate max-w-[220px]"
                   title={program.login_url}
                 >
-                  <span className="truncate">{program.login_url}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0" />
-                </a>
+                  {program.login_url}
+                </span>
               </div>
             )}
             <div className="flex justify-between items-center py-1 border-b border-border/50">

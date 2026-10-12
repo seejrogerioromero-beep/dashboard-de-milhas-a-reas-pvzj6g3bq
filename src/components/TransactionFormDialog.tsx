@@ -74,6 +74,7 @@ export function TransactionFormDialog({
     payment_method: 'sem_custo',
     // Restrições da movimentação
     is_bonus: false,
+    bonus_quantity: '',
     bonus_description: '',
     miles_expiry_date: '',
     expected_credit_date: '',
@@ -108,6 +109,7 @@ export function TransactionFormDialog({
         payment_method:
           transaction?.payment_method || (unitCostNum > 0 ? 'cartao_credito' : 'sem_custo'),
         is_bonus: Boolean(transaction?.is_bonus),
+        bonus_quantity: transaction?.bonus_quantity ? String(transaction.bonus_quantity) : '',
         bonus_description: transaction?.bonus_description || '',
         miles_expiry_date: transaction?.miles_expiry_date
           ? transaction.miles_expiry_date.split(' ')[0].split('T')[0]
@@ -133,11 +135,14 @@ export function TransactionFormDialog({
       }
 
       // Se o usuário digitar o valor total pago em R$ e houver quantidade, recalcular o unit_cost
+      // O custo efetivo do milheiro é diluído sobre a quantidade total creditada (base + bônus)
       if (key === 'total_amount_paid') {
         const total = parseFloat(String(val))
-        const qty = parseFloat(next.quantity)
-        if (!isNaN(total) && total > 0 && !isNaN(qty) && qty > 0) {
-          next.unit_cost = (total / (qty / 1000)).toFixed(2)
+        const qty = parseFloat(next.quantity) || 0
+        const bonus = next.is_bonus ? parseFloat(next.bonus_quantity) || 0 : 0
+        const totalQty = qty + bonus
+        if (!isNaN(total) && total > 0 && totalQty > 0) {
+          next.unit_cost = (total / (totalQty / 1000)).toFixed(2)
         } else if (val === '') {
           next.unit_cost = ''
         }
@@ -146,20 +151,24 @@ export function TransactionFormDialog({
       // Se o usuário alterar o unit_cost manualmente, atualizar o total pago informado
       if (key === 'unit_cost') {
         const uc = parseFloat(String(val))
-        const qty = parseFloat(next.quantity)
-        if (!isNaN(uc) && uc > 0 && !isNaN(qty) && qty > 0) {
-          next.total_amount_paid = ((qty / 1000) * uc).toFixed(2)
+        const qty = parseFloat(next.quantity) || 0
+        const bonus = next.is_bonus ? parseFloat(next.bonus_quantity) || 0 : 0
+        const totalQty = qty + bonus
+        if (!isNaN(uc) && uc > 0 && totalQty > 0) {
+          next.total_amount_paid = ((totalQty / 1000) * uc).toFixed(2)
         } else if (val === '') {
           next.total_amount_paid = ''
         }
       }
 
       // Se a quantidade mudar e houver total_amount_paid ou unit_cost
-      if (key === 'quantity') {
-        const qty = parseFloat(String(val))
+      if (key === 'quantity' || key === 'bonus_quantity' || key === 'is_bonus') {
+        const qty = parseFloat(next.quantity) || 0
+        const bonus = next.is_bonus ? parseFloat(next.bonus_quantity) || 0 : 0
+        const totalQty = qty + bonus
         const total = parseFloat(next.total_amount_paid)
-        if (!isNaN(total) && total > 0 && !isNaN(qty) && qty > 0) {
-          next.unit_cost = (total / (qty / 1000)).toFixed(2)
+        if (!isNaN(total) && total > 0 && totalQty > 0) {
+          next.unit_cost = (total / (totalQty / 1000)).toFixed(2)
         }
       }
 
@@ -185,13 +194,15 @@ export function TransactionFormDialog({
     try {
       const prog = programs.find((p) => p.id === form.program_id)
       const qty = Number(form.quantity)
+      const bonusQty = form.is_bonus ? Number(form.bonus_quantity) || 0 : 0
+      const totalCreditReceived = qty + bonusQty
       const currentBalance = prog?.balance || 0
       const oldEffect = transaction
         ? transaction.is_credit
-          ? transaction.quantity
+          ? transaction.quantity + (transaction.bonus_quantity || 0)
           : -transaction.quantity
         : 0
-      const newEffect = form.is_credit ? qty : -qty
+      const newEffect = form.is_credit ? totalCreditReceived : -qty
       const balanceAfter = Math.max(0, currentBalance - oldEffect + newEffect)
 
       const payload: TransactionInputData = {
@@ -203,6 +214,7 @@ export function TransactionFormDialog({
         unit_cost: Number(form.unit_cost) || 0,
         payment_method: form.payment_method || 'sem_custo',
         is_bonus: form.is_bonus,
+        bonus_quantity: bonusQty,
         bonus_description: form.bonus_description.trim(),
         miles_expiry_date: form.miles_expiry_date
           ? new Date(form.miles_expiry_date).toISOString()
@@ -349,18 +361,21 @@ export function TransactionFormDialog({
           {(() => {
             const selectedProg = programs.find((p) => p.id === form.program_id)
             const qtyNum = parseFloat(form.quantity) || 0
+            const bonusNum = form.is_bonus ? parseFloat(form.bonus_quantity) || 0 : 0
+            const totalMilesReceived = qtyNum + bonusNum
             const progAvgCost = selectedProg ? getProgramAvgCost(selectedProg) : 0
-            const thousands = qtyNum / 1000
+            const baseThousands = qtyNum / 1000
+            const totalThousands = totalMilesReceived / 1000
 
-            // Custo total da movimentação pelo custo médio do programa selecionado
+            // Custo estimado da movimentação pelo custo médio atual do programa
             const estimatedProgramCost =
-              thousands > 0 && progAvgCost > 0 ? thousands * progAvgCost : 0
+              totalThousands > 0 && progAvgCost > 0 ? totalThousands * progAvgCost : 0
 
-            // Custo por milheiro resultante do valor financeiro informado (se informado)
+            // Custo por milheiro resultante do valor financeiro informado diluído pelo total recebido (base + bônus)
             const unitCostNum = parseFloat(form.unit_cost) || 0
             const totalPaidNum = parseFloat(form.total_amount_paid) || 0
             const calculatedTotalFromUnit =
-              unitCostNum > 0 && thousands > 0 ? unitCostNum * thousands : 0
+              unitCostNum > 0 && totalThousands > 0 ? unitCostNum * totalThousands : 0
             const effectiveTotalPaid = totalPaidNum > 0 ? totalPaidNum : calculatedTotalFromUnit
 
             return (
@@ -380,7 +395,7 @@ export function TransactionFormDialog({
                       className="h-8 text-xs"
                     />
                     <span className="text-[10px] text-muted-foreground block">
-                      Opcional — calcula o milheiro
+                      Opcional — dilui sobre o lote total
                     </span>
                   </div>
 
@@ -417,21 +432,21 @@ export function TransactionFormDialog({
                     </span>
                     <span className="text-[10px] text-muted-foreground block">
                       {selectedProg
-                        ? `(Qtd ÷ 1k × ${formatCurrency(progAvgCost)} ${isAlternative ? 'alt' : 'médio'})`
+                        ? `(${totalThousands.toFixed(1)}k pts × ${formatCurrency(progAvgCost)})`
                         : 'Selecione um programa'}
                     </span>
                   </div>
 
                   <div>
                     <span className="text-[10px] uppercase font-medium text-muted-foreground block">
-                      Custo / Milheiro Resultante
+                      Custo / Milheiro Resultante (Diluído)
                     </span>
                     <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                       {unitCostNum > 0 ? formatCurrency(unitCostNum) : '—'}
                     </span>
                     <span className="text-[10px] text-muted-foreground block">
-                      {effectiveTotalPaid > 0 && thousands > 0
-                        ? `${formatCurrency(effectiveTotalPaid)} ÷ ${thousands.toFixed(1)}k milhas`
+                      {effectiveTotalPaid > 0 && totalThousands > 0
+                        ? `${formatCurrency(effectiveTotalPaid)} ÷ ${totalThousands.toFixed(1)}k milhas totais`
                         : 'Calculado se valor R$ informado'}
                     </span>
                   </div>
@@ -479,17 +494,42 @@ export function TransactionFormDialog({
               </div>
 
               {form.is_bonus && (
-                <div className="space-y-1 animate-in fade-in duration-200">
-                  <Label htmlFor="tx-bonus-desc" className="text-[11px]">
-                    Detalhes do Bônus (Ex: 100% bônus, Bônus Clube Livelo)
-                  </Label>
-                  <Input
-                    id="tx-bonus-desc"
-                    value={form.bonus_description}
-                    onChange={(e) => set('bonus_description', e.target.value)}
-                    placeholder="Ex: 100% de bônus na transferência"
-                    className="h-8 text-xs bg-background"
-                  />
+                <div className="space-y-2 p-2.5 rounded-lg bg-background/90 border border-sky-300 dark:border-sky-800 animate-in fade-in duration-200">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="tx-bonus-qty"
+                        className="text-[11px] font-semibold text-sky-700 dark:text-sky-300"
+                      >
+                        Milhas de Bônus Recebidas
+                      </Label>
+                      <Input
+                        id="tx-bonus-qty"
+                        type="number"
+                        value={form.bonus_quantity}
+                        onChange={(e) => set('bonus_quantity', e.target.value)}
+                        placeholder="Ex: 10000"
+                        className="h-8 text-xs bg-background font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="tx-bonus-desc" className="text-[11px] font-medium">
+                        Descrição / Campanha
+                      </Label>
+                      <Input
+                        id="tx-bonus-desc"
+                        value={form.bonus_description}
+                        onChange={(e) => set('bonus_description', e.target.value)}
+                        placeholder="Ex: 100% bônus Livelo"
+                        className="h-8 text-xs bg-background"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Ao definir bônus no mesmo lote, o custo pago em R$ é diluído sobre o total
+                    creditado (base + bônus), refletindo o milheiro real mais barato sem custo zero
+                    isolado.
+                  </p>
                 </div>
               )}
             </div>
