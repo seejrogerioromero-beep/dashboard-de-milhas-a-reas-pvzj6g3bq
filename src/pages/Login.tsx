@@ -16,8 +16,8 @@ import { Plane } from 'lucide-react'
 import { toast } from 'sonner'
 
 export default function Login() {
-  const [email, setEmail] = useState('seej.rogerio.romero@gmail.com')
-  const [password, setPassword] = useState('Skip@Pass')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { signIn, isAuthenticated } = useAuth()
   const navigate = useNavigate()
